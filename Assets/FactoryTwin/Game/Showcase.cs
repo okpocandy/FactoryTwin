@@ -35,20 +35,26 @@ namespace FactoryTwin
         void Capture(string name)
         {
             if (folder == null) return;
-            ExportFrame(app.Camera, Path.Combine(folder, name + ".png"));
+            var pixels = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            try
+            {
+                RenderFrame(app.Camera, pixels);
+                File.WriteAllBytes(Path.Combine(folder, name + ".png"), pixels.EncodeToPNG());
+            }
+            finally { Destroy(pixels); }
             var s = app.Visible;
-            frames.Add($"{name}.png,{app.Screen},{s.Tick},{s.Good},{s.Delivered},{s.Quality},{s.Mode}");
+            string quality = s.Good + s.Scrap == 0 ? "" : s.Quality.ToString(CultureInfo.InvariantCulture);
+            frames.Add($"{name}.png,{app.Screen},{s.Tick},{s.Good},{s.Delivered},{quality},{s.Mode}");
         }
 
         // A hidden or occluded desktop window can have no readable swap chain. Render into
         // a separate colour target and submit the screen-space HUD to that same target.
-        static void ExportFrame(Camera camera, string path)
+        public static void RenderFrame(Camera camera, Texture2D pixels)
         {
             Canvas.ForceUpdateCanvases();
             var source = camera.targetTexture;
             var old = RenderTexture.active;
-            var target = RenderTexture.GetTemporary(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32);
-            var pixels = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            var target = RenderTexture.GetTemporary(pixels.width, pixels.height, 24, RenderTextureFormat.ARGB32);
             void Composite(ScriptableRenderContext context, Camera current)
             {
                 if (camera != current) return;
@@ -66,8 +72,7 @@ namespace FactoryTwin
                 camera.targetTexture = target;
                 camera.Render();
                 RenderTexture.active = target;
-                pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-                File.WriteAllBytes(path, pixels.EncodeToPNG());
+                pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0, false);
             }
             finally
             {
@@ -75,13 +80,12 @@ namespace FactoryTwin
                 camera.targetTexture = source;
                 RenderTexture.active = old;
                 RenderTexture.ReleaseTemporary(target);
-                Destroy(pixels);
             }
         }
 
         void LateUpdate()
         {
-            time += Mathf.Min(.25f, Time.unscaledDeltaTime);
+            time += app.FrameDuration;
             if (time > .45f && folder == null && app.Rig.Intervened) { End(); return; }
             if (time > 4 && time < 58 && folder != null) intervals.Add(Time.unscaledDeltaTime);
             switch (cue)
@@ -90,39 +94,48 @@ namespace FactoryTwin
                 case 1 when time > 2: app.Launch(Mode.Career, 0); break;
                 case 2 when time > 3: app.Apply(Order.Normal); app.SetSpeed(4); break;
                 case 3 when time > 6: Capture("02-contract"); break;
-                case 4 when time > 8: app.SetView(ViewMode.Overview); app.Show(Pane.Analysis); break;
-                case 5 when time > 10: Capture("03-floor"); break;
-                case 6 when time > 11: app.Select(Plant.Robot, true); break;
-                case 7 when time > 12 && (app.Line.Robot.Phase > .43f && app.Line.Robot.Phase < .69f || time > 16):
-                    Capture("04-robot"); break;
-                case 8 when time > 17: app.Select(Plant.CartA, true); break;
-                case 9 when time > 19: Capture("05-logistics"); break;
-                case 10 when time > 21: app.SetView(ViewMode.Overview); app.TraceProduct(1); break;
-                case 11 when time > 22.5f: Capture("05b-trace"); break;
-                case 12 when time > 24: app.Back(); break;
-                case 13 when time > 27: app.Open(Page.History); app.ToggleReplay(); break;
-                case 14 when time > 29: Capture("06-replay"); break;
-                case 15 when time > 31: app.Back(); app.SetView(ViewMode.Walk); break;
-                case 16 when time > 33: Capture("07-aisle"); break;
-                case 17 when time > 35: app.SetView(ViewMode.Overview); app.Show(Pane.Log); break;
-                case 18 when time > 46:
-                    Capture("08-result");
+                case 4 when time > 7: app.SetView(ViewMode.Overview); app.ToggleHud(); break;
+                case 5 when time > 7.8f: Capture("03-floor"); break;
+                case 6 when time > 8.4f: app.ToggleHud(); app.Show(Pane.Analysis); break;
+                case 7 when time > 10.4f: Capture("04-analysis"); break;
+                case 8 when time > 11: app.Select(Plant.Robot, true); break;
+                case 9 when time > 12 && (app.Line.Robot.Phase > .43f && app.Line.Robot.Phase < .69f || time > 16):
+                    Capture("05-robot"); break;
+                case 10 when time > 16.8f: app.Select(Plant.CartA, true); app.SetSpeed(2); break;
+                case 11 when time > 18 && (app.Current.Carts[0].Load > 0 || time > 20):
+                    Capture("06-logistics"); break;
+                case 12 when time > 20.5f: app.SetSpeed(4); app.SetView(ViewMode.ControlRoom); app.ToggleHud(); break;
+                case 13 when time > 22: Capture("07-control"); break;
+                case 14 when time > 23.5f: app.SetView(ViewMode.Overview); app.TraceProduct(1); break;
+                case 15 when time > 25: Capture("08-trace"); break;
+                case 16 when time > 26.5f: app.Back(); break;
+                case 17 when time > 27.6f: app.Open(Page.History); app.ToggleReplay(); break;
+                case 18 when time > 29: Capture("09-replay"); break;
+                case 19 when time > 30.6f: app.Back(); app.SetView(ViewMode.Walk); break;
+                case 20 when time > 33: Capture("10-aisle"); break;
+                case 21 when time > 35.5f: app.Select(Plant.Tester, true); break;
+                case 22 when app.Current.Scrap > 0 && app.Current.Tick >= app.Current.FindUnit(11).Inspected + 10 || time > 38.5f:
+                    Capture("11-reject"); break;
+                case 23 when time > 39: app.SetView(ViewMode.Overview); app.Show(Pane.Log); break;
+                case 24 when time > 46:
+                    Capture("12-result");
                     if (folder != null) File.WriteAllText(Path.Combine(folder, "products.csv"), app.Visible.ProductCsv());
                     break;
-                case 19 when time > 47: app.Launch(Mode.Monitor); app.Show(Pane.Manage); app.Apply(Order.FaultCell); break;
-                case 20 when time > 49.5f: Capture("09-fault"); break;
-                case 21 when time > 50: app.Open(Page.Forecast); break;
-                case 22 when time > 52: Capture("10-forecast"); break;
-                case 23 when time > 54: app.ChooseForecast(Order.Service); app.SetSpeed(4); break;
-                case 24 when time > 56.5f: app.SetView(ViewMode.Overview); app.Show(Pane.Machines); break;
-                case 25 when time > 58: Capture("11-recovery"); break;
-                case 26 when time > 60: End(); return;
+                case 25 when time > 47: app.Launch(Mode.Monitor); app.Apply(Order.FaultCell); app.Select(Plant.Driver, true); break;
+                case 26 when time > 49: app.Show(Pane.Manage); break;
+                case 27 when time > 49.6f: Capture("13-fault"); break;
+                case 28 when time > 50: app.Open(Page.Forecast); break;
+                case 29 when time > 52: Capture("14-forecast"); break;
+                case 30 when time > 54: app.ChooseForecast(Order.Service); app.SetSpeed(4); break;
+                case 31 when time > 56.5f: app.SetView(ViewMode.Overview); app.Show(Pane.Machines); break;
+                case 32 when time > 58: Capture("15-recovery"); break;
+                case 33 when time > 60: End(); return;
                 default: return;
             }
             cue++;
         }
 
-        void End()
+        public void End()
         {
             app.Home();
             app.Touring = false;

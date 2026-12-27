@@ -1,15 +1,15 @@
 using System;
 using System.IO;
 using UnityEngine;
+using UnityEditor;
 using UnityEditor.AssetImporters;
-using UnityEngine.Rendering;
 using static FactoryTwin.Finish;
 using Object = UnityEngine.Object;
 
 namespace FactoryTwin.Editor
 {
     // Importing one small source file builds static meshes without committing generated binary geometry.
-    [ScriptedImporter(3, "workshop")]
+    [ScriptedImporter(6, "workshop")]
     public sealed class WorkshopImporter : ScriptedImporter
     {
         [Serializable]
@@ -44,12 +44,11 @@ namespace FactoryTwin.Editor
             var grooves = Store(Fabrication.RibTexture(), "Louvres");
             kit.environment = Store(Fabrication.Softbox(), "High bay reflection");
             void Coat(Finish id, string hex, float metal = 0f, float polish = .36f, float glow = 0f,
-                Texture texture = null, float opacity = 1f)
+                Texture texture = null)
             {
                 var paint = Store(new Material(lit), id.ToString());
                 if (!ColorUtility.TryParseHtmlString("#" + hex, out Color tint))
                     throw new InvalidDataException("Bad workshop colour " + hex);
-                tint.a = opacity;
                 paint.SetColor("_BaseColor", tint);
                 paint.SetFloat("_Metallic", metal);
                 paint.SetFloat("_Smoothness", polish);
@@ -60,19 +59,6 @@ namespace FactoryTwin.Editor
                     paint.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
                     paint.EnableKeyword("_EMISSION");
                     paint.SetColor("_EmissionColor", tint.linear * glow);
-                }
-                if (opacity < 1f)
-                {
-                    paint.SetFloat("_Surface", 1f);
-                    paint.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                    paint.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                    paint.SetFloat("_SrcBlendAlpha", 1f);
-                    paint.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-                    paint.SetFloat("_ZWrite", 0);
-                    paint.SetOverrideTag("RenderType", "Transparent");
-                    paint.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                    paint.renderQueue = (int)RenderQueue.Transparent;
-                    paint.SetShaderPassEnabled("ShadowCaster", false);
                 }
                 kit.finishes[(int)id] = paint;
             }
@@ -98,7 +84,11 @@ namespace FactoryTwin.Editor
             Coat(Finish.Screen, "08262E", .14f, .63f, .13f);
             Coat(Lamp, "E2F6FF", 0, .28f, 4f);
             Coat(Sky, "B3D4ED", .08f, .5f, 1.85f);
-            Coat(Glass, "6194A4", .3f, .86f, 0, null, .18f);
+            const string glassPath = "Assets/FactoryTwin/Presentation/GuardGlass.shader";
+            ctx.DependsOnArtifact(glassPath);
+            var glass = Store(new Material(AssetDatabase.LoadAssetAtPath<Shader>(glassPath)), "Glass");
+            glass.SetTexture("_Hall", kit.environment);
+            kit.finishes[(int)Glass] = glass;
             Coat(Panel, "B3BEC4", .16f, .4f, 0, grooves);
             Coat(Tread, "48515A", .2f, .22f, 0, grooves);
             Coat(DarkGlass, "213B49", .39f, .77f);

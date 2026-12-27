@@ -41,6 +41,14 @@ public static class VerifyPlay
             Press("실시간 관제 시작     →");
             app.SetSpeed(0);
             Require(app.Screen == Page.Live && app.Current.Mode == Mode.Monitor, "Monitor start");
+            foreach (ViewMode mode in Enum.GetValues(typeof(ViewMode)))
+            {
+                app.SetView(mode);
+                app.Rig.Tick(.02f, true, true);
+                Require(app.Rig.Mode == mode && app.Camera.transform.position.sqrMagnitude > 1, "Camera " + mode);
+            }
+            Require(app.Camera.transform.position.z > 10 && app.Camera.transform.forward.z < -.8f, "Control booth view");
+            app.SetView(ViewMode.Overview);
             Press("제품 추적");
             Require(app.Screen == Page.Products && app.Current.FindUnit(1).Shipped > 0, "Trace window");
             Press("출하 완료");

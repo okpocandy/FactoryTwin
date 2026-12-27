@@ -13,6 +13,10 @@ namespace FactoryTwin
         }
 
         readonly Product[] flow = new Product[6];
+        readonly Product reject;
+        readonly ControlDesk desk;
+        readonly Transform[] progress = new Transform[6];
+        readonly MeshRenderer[] screens = new MeshRenderer[6];
         readonly Transform[] kits = new Transform[Plant.KitCapacity], packed = new Transform[Plant.OutputCapacity];
         readonly Transform[] carriers = new Transform[2], pallets = new Transform[2];
         readonly Transform[,] cargo = new Transform[2, 5];
@@ -29,15 +33,21 @@ namespace FactoryTwin
         public LineView(FactoryKit kit, Transform parent) : base(kit)
         {
             Movables = Pivot(parent, "Line A • playback");
+            desk = new ControlDesk(Movables);
             Robot = new RobotRig(kit, Movables);
             for (int i = 0; i < flow.Length; i++)
             {
                 float x = PlantLayout.StationX(i);
                 flow[i] = NewProduct(Movables);
                 indicators[i] = Drum(Movables, Green, x + .9f, 2.7f, -1.04f, .108f, .161f).GetComponent<MeshRenderer>();
+                progress[i] = Solid(Movables, Teal, x + .9f, 1.465f, -1.192f, .01f, .023f, .01f, Box);
+                screens[i] = progress[i].GetComponent<MeshRenderer>();
                 PostCap(x + .9f);
             }
 
+            reject = NewProduct(Movables);
+            reject.Root.name = "Inspection • NG hold";
+            reject.Carton.gameObject.SetActive(false);
             spindle = Pivot(Movables, "Driver slide", PlantLayout.StationX(2), 1.8f);
             for (int s = -1; s <= 1; s += 2)
             {
@@ -177,12 +187,43 @@ namespace FactoryTwin
             }
         }
 
+        float RejectAge(Plant plant, float alpha)
+        {
+            for (int id = plant.Started; id >= plant.OldestId; id--)
+            {
+                var u = plant.FindUnit(id);
+                if (u.Inspected == 0) continue;
+                float age = (plant.Tick - u.Inspected + alpha) / Plant.Hz;
+                if (age >= 5) break;
+                if (u.Rejected) return age;
+            }
+            return -1;
+        }
+
         public void Show(Plant plant, float alpha, float dt)
         {
+            desk.Show(plant);
+            float age = RejectAge(plant, alpha);
+            reject.Root.gameObject.SetActive(age >= 0);
+            if (age >= 0)
+                reject.Root.localPosition = new Vector3(PlantLayout.StationX(Plant.Tester), .938f,
+                    Mathf.SmoothStep(0, -1.362f, age / .94f));
             for (int i = 0; i < indicators.Length; i++)
             {
-                var m = Kit.finishes[(int)Indicator(plant.Status(i))];
+                var material = i == Plant.Tester && age >= 0 && age < 2 ? Red : Indicator(plant.Status(i));
+                var m = Kit.finishes[(int)material];
                 if (indicators[i].sharedMaterial != m) indicators[i].sharedMaterial = m;
+                if (i < progress.Length)
+                {
+                    var cell = plant.Cells[i];
+                    float amount = i == Plant.Intake ? (float)plant.Kits / Plant.KitCapacity :
+                        i == Plant.Buffer ? (float)plant.Packed / Plant.OutputCapacity :
+                        i == Plant.Driver && plant.CellFault ? 1f : Work(cell, alpha);
+                    float width = .012f + .382f * amount;
+                    progress[i].localScale = new Vector3(width, .023f, .01f);
+                    progress[i].localPosition = new Vector3(PlantLayout.StationX(i) + .703f + width * .5f, 1.465f, -1.192f);
+                    if (screens[i].sharedMaterial != m) screens[i].sharedMaterial = m;
+                }
             }
             for (int i = 0; i < flow.Length; i++)
             {
@@ -210,7 +251,7 @@ namespace FactoryTwin
             laser.localPosition = new Vector3(PlantLayout.StationX(3) + (scan - .5f) * .58f, 1.43f, 0);
             seal.localPosition = new Vector3(PlantLayout.StationX(4), 1.74f - Mathf.Sin(Work(plant.Cells[4], alpha) * Mathf.PI) * .2f, 0);
             for (int i = 0; i < kits.Length; i++) kits[i].gameObject.SetActive(i < plant.Kits);
-            for (int i = 0; i < packed.Length; i++) packed[i].gameObject.SetActive(i < plant.Packed);
+            int atBuffer = plant.Packed;
 
             for (int i = 0; i < carriers.Length; i++)
             {
@@ -232,20 +273,38 @@ namespace FactoryTwin
                     if (chargeBars[i, 0, led].sharedMaterial != material)
                         chargeBars[i, 0, led].sharedMaterial = chargeBars[i, 1, led].sharedMaterial = material;
                 }
-                int loadKey = cart.Load + (cart.Job == Job.Ship ? 10 : 0);
+                // The physical transfer spans the existing 1.2 s loading dwell. Ownership only
+                // changes on the last tick. At pickup the same pallet starts on the roller table.
+                int load = cart.Load;
+                var deck = carriers[i].TransformPoint(new Vector3(0, .577f, -.096f));
+                var table = new Vector3(PlantLayout.X[cart.At], .577f, -1.39f);
+                float reach = 0;
+                if (cart.Dwell > 0)
+                {
+                    float phase = (cart.Dwell + (plant.CartFault && i == 1 ? 0 : alpha)) / Plant.Exchange;
+                    reach = Mathf.SmoothStep(0, 1, cart.Load > 0 ? phase : 1 - phase);
+                    if (cart.Load == 0)
+                    {
+                        load = Mathf.Min(plant.Payload, cart.Job == Job.Supply ? Plant.KitCapacity - plant.Kits : plant.Packed);
+                        if (cart.Job == Job.Ship) atBuffer -= load;
+                    }
+                }
+                pallets[i].SetPositionAndRotation(Vector3.Lerp(deck, table, reach), carriers[i].rotation);
+                int loadKey = load + (cart.Job == Job.Ship ? 10 : 0);
                 if (cargoShown[i] != loadKey)
                 {
                     cargoShown[i] = loadKey;
-                    pallets[i].gameObject.SetActive(cart.Load > 0);
+                    pallets[i].gameObject.SetActive(load > 0);
                     for (int j = 0; j < 5; j++)
                     {
                         var item = cargo[i, j];
-                        item.gameObject.SetActive(j < cart.Load);
+                        item.gameObject.SetActive(j < load);
                         var renderer = item.GetChild(0).GetComponent<MeshRenderer>();
                         renderer.sharedMaterial = Kit.finishes[(int)(cart.Job == Job.Ship ? Crate : Blue)];
                     }
                 }
             }
+            for (int i = 0; i < packed.Length; i++) packed[i].gameObject.SetActive(i < atBuffer);
         }
     }
 }

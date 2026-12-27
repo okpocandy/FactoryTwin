@@ -26,7 +26,7 @@ namespace FactoryTwin
         readonly Color aqua = Hex(0x54E0CE), orange = Hex(0xFFBC59), red = Hex(0xFF8166);
         readonly string[] devices = { "키트 공급", "조립 로봇", "자동 체결", "비전 검사", "자동 포장", "출하 대기", "운반차 01", "운반차 02" };
         readonly string[] states = { "대기", "이동", "작업", "정체", "고장", "정비", "오프라인", "충전" };
-        readonly string[] views = { "전체", "자유", "현장", "추적" };
+        readonly string[] views = { "전체", "자유", "현장", "추적", "관제실" };
         readonly string[] modes = { "실시간 관제", "커리어", "샌드박스" };
         Plant Live => app.Visible;
         static Color Hex(int n, float a = 1) => new Color32((byte)(n >> 16), (byte)(n >> 8), (byte)n, (byte)(a * 255));

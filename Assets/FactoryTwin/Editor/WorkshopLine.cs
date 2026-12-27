@@ -16,7 +16,12 @@ namespace FactoryTwin.Editor
                 Box(Alloy, 0, .86f, s * .46f, 20.24f, .179f, .094f);
                 Box(Steel, 0, .861f, s * .51f, 20.24f, .021f, .016f);
                 Box(Steel, 0, .27f, s * .39f, 20f, .085f, .065f);
-                Box(Alloy, 0, 1.02f, s * .4f, 20.19f, .045f, .04f);
+                if (s > 0) Box(Alloy, 0, 1.02f, .4f, 20.19f, .045f, .04f);
+                else
+                {
+                    Box(Alloy, -4.36f, 1.02f, -.4f, 11.47f, .045f, .04f);
+                    Box(Alloy, 6.16f, 1.02f, -.4f, 7.87f, .045f, .04f);
+                }
                 for (int j = 0; j < 18; j++)
                 {
                     float x = -9.99f + j * 1.175f;
@@ -38,6 +43,9 @@ namespace FactoryTwin.Editor
                 Rod(Rubber, new Vector3(x + .44f, 1.02f, -.526f), new Vector3(x + .24f, .52f, -.526f), .025f);
             }
             Bake("05 Drive train");
+            foreach (int id in new[] { PlantLayout.Warehouse, PlantLayout.Supply, PlantLayout.Packing, PlantLayout.Dock })
+                TransferTable(PlantLayout.X[id]);
+            Bake("05 Transfer tables");
 
             string[] labels = { "01 KIT", "02 ARM", "03 FIX", "04 TEST", "05 PACK", "06 OUT" };
             for (int i = 0; i < labels.Length; i++)
@@ -53,9 +61,11 @@ namespace FactoryTwin.Editor
                 Box(Graphite, hmi, .09f, -1.04f, .31f, .18f, .36f);
                 Case(Graphite, hmi, 1.33f, -1.08f, .54f, .47f, .147f);
                 Box(Finish.Screen, hmi, 1.385f, -1.16f, .428f, .23f, .024f);
-                Box(Teal, hmi, 1.465f, -1.18f, .399f, .026f, .012f);
+                Box(Graphite, hmi, 1.465f, -1.18f, .399f, .026f, .012f);
                 for (int k = 0; k < 6; k++)
                     Box(k == 3 ? Amber : Teal, hmi + k * .031f - .17f, 1.342f, -1.18f, .018f, .03f + k * .013f, .012f);
+                for (int k = 0; k < 3; k++)
+                    Box(Alloy, hmi + .105f, 1.337f + k * .028f, -1.18f, .155f - k * .023f, .011f, .012f);
                 Post(Yellow, hmi + .14f, 1.19f, -1.167f, .11f, .04f, 0, 90);
                 Post(Red, hmi + .14f, 1.19f, -1.2f, .067f, .048f, 0, 90);
                 Post(Rubber, hmi, 2.2f, -1.04f, .133f, .078f);
@@ -65,6 +75,22 @@ namespace FactoryTwin.Editor
                 Box(Yellow, x - .701f, .51f, -.77f, .052f, .334f, .021f);
                 Label(labels[i], White, x + .036f, .51f, -.777f, .181f);
                 Bake("06 Station " + (i + 1));
+            }
+        }
+
+        void TransferTable(float x)
+        {
+            Case(Graphite, x, .289f, -1.391f, 1.14f, .45f, 1.25f);
+            Box(Panel, x, .269f, -2.018f, .824f, .235f, .03f);
+            Box(Rubber, x, .513f, -1.391f, 1.08f, .021f, 1.26f);
+            for (int roller = 0; roller < 10; roller++)
+                Post(Alloy, x, .525f, -1.954f + roller * .125f, .097f, 1.032f, 90);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box(Steel, x + side * .554f, .524f, -1.39f, .069f, .109f, 1.288f);
+                Box(Yellow, x + side * .554f, .586f, -1.39f, .073f, .03f, 1.273f);
+                Box(Teal, x + side * .52f, .428f, -2.02f, .052f, .062f, .026f);
+                Post(Rubber, x + side * .491f, .055f, -1.92f, .125f, .11f);
             }
         }
 
@@ -96,8 +122,9 @@ namespace FactoryTwin.Editor
                     Box(Graphite, u, top - .096f, d * .631f, .143f, .22f, .135f);
                     Box(Yellow, u, 1.11f, d * .631f, .114f, .31f, .114f);
                 }
-                Box(Glass, x, (top + 1f) / 2, s * .65f, 1.79f, top - 1f, .022f);
-                Box(Alloy, x, 1.011f, s * .653f, 1.88f, .073f, .057f);
+                float sill = id == 3 && s == -1 ? 1.54f : 1f;
+                Box(Glass, x, (top + sill) / 2, s * .65f, 1.79f, top - sill, .022f);
+                Box(Alloy, x, sill + .011f, s * .653f, 1.88f, .073f, .057f);
                 Box(Graphite, x + s * .86f, 1.1f, -.69f, .048f, .064f, .08f);
             }
 
@@ -121,6 +148,17 @@ namespace FactoryTwin.Editor
                 Post(Rubber, x, 1.74f, 0, .186f, .159f);
                 Post(Teal, x, 1.66f, 0, .13f, .017f);
                 Box(DarkGlass, x, 1.49f, .648f, 1.78f, .84f, .038f);
+                // A dedicated reject chute keeps failed housings clear of the downstream packer.
+                Box(Charcoal, x, .786f, -1.16f, .86f, .247f, 1.314f);
+                for (int j = 0; j < 10; j++)
+                    Post(Alloy, x, .892f, -.644f - j * .116f, .092f, .734f, 90);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Box(Orange, x + s * .412f, .965f, -1.147f, .072f, .137f, 1.338f);
+                    Box(Steel, x + s * .365f, .352f, -1.698f, .063f, .704f, .061f);
+                }
+                Box(Orange, x, .89f, -1.805f, .896f, .287f, .052f);
+                Label("NG HOLD", Rubber, x, .899f, -1.836f, .114f);
             }
             if (id == 4)
             {

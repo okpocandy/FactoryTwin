@@ -7,7 +7,7 @@ namespace FactoryTwin.Simulation
     [Serializable]
     public sealed partial class Plant
     {
-        public const int Hz = 10, Transfer = 20, KitCapacity = 9, OutputCapacity = 6;
+        public const int Hz = 10, Transfer = 20, Exchange = 12, KitCapacity = 9, OutputCapacity = 6;
         public const int CartA = 6, CartB = 7, Intake = 0, Robot = 1, Driver = 2, Tester = 3, Packer = 4, Buffer = 5;
         public const int FleetCost = 280, CellCost = 420, VisionCost = 220;
         public int Tick, Mission, Funds, Spent, Kits, Inbound, Started, Good, Scrap, Packed, Delivered;
@@ -307,7 +307,7 @@ namespace FactoryTwin.Simulation
                     if (cart.Charge == 10000) cart.Job = Job.Park;
                     return;
                 }
-                if (++cart.Dwell < 12) return;
+                if (++cart.Dwell < Exchange) return;
                 cart.Dwell = 0;
                 if (cart.Load == 0)
                 {

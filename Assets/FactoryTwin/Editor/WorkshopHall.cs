@@ -202,14 +202,48 @@ namespace FactoryTwin.Editor
 
         void ControlRoom()
         {
-            Box(Enamel, 0, 2.41f, 11.45f, 8.6f, 4.82f, 5);
-            Box(Petrol, 0, 3.89f, 8.86f, 8.67f, 1.44f, .34f);
-            Label("FACTORY / TWIN", White, 0, 3.9f, 8.67f, .56f);
-            Box(DarkGlass, 0, 2.23f, 8.89f, 8.21f, 1.82f, .25f);
-            for (int i = -4; i <= 4; i++)
-                Box(Alloy, i, 2.23f, 8.74f, .056f, 1.82f, .081f);
+            // Elevated control booth. The operator sees the real line and the same live KPIs.
+            Box(Graphite, 0, .537f, 11.45f, 8.6f, 1.074f, 5);
+            Box(Tread, 0, 1.08f, 11.45f, 8.37f, .05f, 4.85f);
+            Box(Enamel, 0, 4.72f, 11.45f, 8.6f, .20f, 5);
+            Box(Enamel, 0, 2.88f, 13.93f, 8.6f, 3.68f, .16f);
+            Box(Enamel, 0, 4.48f, 9.05f, 8.6f, .68f, .24f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Box(Enamel, s * 4.21f, 2.86f, 11.45f, .18f, 3.78f, 5);
+                Box(Petrol, s * 4.1f, 2.35f, 11.51f, .041f, .194f, 4.69f);
+                Case(Graphite, s * 3.69f, 2.26f, 13.14f, .74f, 2.31f, 1.17f);
+                Box(Panel, s * 3.69f, 2.41f, 12.53f, .602f, 1.61f, .04f);
+                Box(Teal, s * 3.69f, 3.28f, 12.51f, .413f, .044f, .024f);
+                Box(Lamp, s * 1.86f, 4.59f, 11.45f, .24f, .044f, 3.16f);
+            }
+            Box(Petrol, 0, 4.46f, 8.86f, 8.67f, .91f, .34f);
+            Label("FACTORY / TWIN", White, 0, 4.46f, 8.67f, .45f);
+            Box(Glass, 0, 2.67f, 8.89f, 8.34f, 2.86f, .035f);
+            Box(Enamel, 0, 1.17f, 8.92f, 8.6f, .29f, .26f);
+            for (int i = 0; i <= 5; i++)
+                Box(Alloy, -4.11f + i * 1.644f, 2.67f, 8.86f, .051f, 2.82f, .121f);
             Box(Charcoal, 0, .58f, 8.85f, 8.64f, 1.16f, .3f);
-            Box(Lamp, 0, 3.17f, 8.62f, 8.16f, .045f, .06f);
+            Box(Lamp, 0, 4.008f, 8.62f, 8.16f, .045f, .06f);
+            Case(Charcoal, 0, 1.875f, 9.876f, 5.96f, .11f, 1.21f);
+            Box(Alloy, 0, 1.872f, 10.483f, 5.82f, .049f, .022f);
+            for (int i = -1; i <= 1; i++)
+            {
+                float x = i * 1.59f;
+                Box(Enamel, x - .721f, 1.468f, 9.866f, .081f, .726f, .94f);
+                Case(Graphite, x, 1.959f, 9.788f, .512f, .055f, .327f);
+                Box(Steel, x, 2.061f, 9.727f, .113f, .271f, .069f);
+                Case(Rubber, x, 2.347f, 9.844f, 1.474f, .672f, .116f);
+                Box(Finish.Screen, x, 2.35f, 9.907f, 1.414f, .596f, .018f);
+                Box(Teal, x, 2.607f, 9.921f, 1.305f, .013f, .01f);
+                Box(Green, x - .62f, 2.036f, 9.91f, .044f, .008f, .008f);
+                Case(Rubber, x, 1.954f, 10.26f, .565f, .037f, .181f);
+                for (int key = -6; key <= 6; key++)
+                    for (int row = -1; row <= 1; row++)
+                        Box(row == 1 ? Steel : Charcoal, x + key * .04f, 1.978f, 10.26f + row * .049f, .034f, .013f, .042f);
+                Case(Graphite, x - .44f, 1.968f, 10.23f, .096f, .036f, .14f);
+            }
+            Box(Enamel, 2.313f, 1.468f, 9.866f, .081f, .726f, .94f);
             for (int i = -2; i <= 2; i++)
             {
                 float x = i * 1.62f;

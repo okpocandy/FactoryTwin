@@ -86,3 +86,9 @@
 [제품 이력 모델](../Assets/FactoryTwin/Simulation/Traceability.cs)은 제품별 시각을 0.1초 단위로 보관한다. 생산 순서가 유지되는 단일 라인에서 먼저 포장한 제품을 먼저 상차하고, 차량이 도크에서 하역할 때 해당 운반차에 배정된 제품만 출하 처리한다. 장시간 관제 중에는 최근 64대만 남긴다. 원격 패킷·이력 재생·커리어 저장·실험 복제본에도 같은 이력을 넣는다.
 
 표준 모의 운전의 FT-0004는 18.1초에 투입되어 45.6초에 검사를 통과했고 운반차 01이 78.0초에 적재한 뒤 82.1초에 출하했다. FT-0011은 104.3초에 불량 판정을 받아 포장과 출하 기록이 없다. 시작 조건과 운전 설정이 바뀌면 시각도 바뀐다. 대기와 적재가 같은 틱인 실제 시험 사례를 회귀 검증에 반영했다.
+
+### 10 · 실행본에서 달라진 유리와 관제실
+
+[관제실 콘솔](../Assets/FactoryTwin/Presentation/ControlDesk.cs)은 메인 화면과 같은 스냅샷의 수량과 양품률을 표시한다. 에디터에서 보이던 유리 너머 설비가 Windows 빌드에서는 가려졌다. [GuardGlass](../Assets/FactoryTwin/Presentation/GuardGlass.shader)에서 투명 패스, 알파 혼합, 시선 각도와 환경 큐브맵 반사를 명시했다. 실행본 관제실 시점에서 라인과 모니터가 모두 보이는지 확인했다. [Unity URP 셰이더 구조](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/writing-shaders-urp-basic-unlit-structure.html)와 [Blend](https://docs.unity3d.com/6000.0/Documentation/Manual/SL-Blend.html)를 참고했다.
+
+[RecordTour](../Tools/Verification/RecordTour.cs)는 에디터에서 공장 시계와 카메라에 초당 30프레임의 같은 간격을 공급하고 [MediaEncoder](https://docs.unity3d.com/kr/6000.0/ScriptReference/Media.MediaEncoder.html)로 렌더링 결과와 기계음을 기록한다. [FFmpeg](https://ffmpeg.org/ffmpeg-bitstream-filters.html#h264_005fmetadata)로 색상 메타데이터와 음량, 한국어 자막을 정리했다. 실시간 처리 성능은 Windows 실행본에서 따로 측정한다.

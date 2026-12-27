@@ -56,19 +56,19 @@ namespace FactoryTwin
 
             var footer = Block(root, ink, 0, h - 68, w, 68, true).transform;
             Text(footer, "시점", 27, 0, 62, 67, 16, grey, 1);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < views.Length; i++)
             {
                 int kind = i;
                 var button = Button(footer, $"{i + 1}   {views[i]}", 85 + i * 104, 12, 96, 44,
                     () => app.SetView((ViewMode)kind), false, 16);
                 Active(button, () => (int)app.Rig.Mode == kind);
             }
-            var toggle = Button(footer, "설비 표식", 515, 12, 116, 44, () => { names = !names; Build(); }, false, 16);
+            var toggle = Button(footer, "설비 표식", 612, 12, 112, 44, () => { names = !names; Build(); }, false, 16);
             Active(toggle, () => names);
-            Button(footer, "조작 안내", 642, 12, 117, 44, () => app.Open(Page.Help), false, 16);
-            Button(footer, "제품 추적", 770, 12, 122, 44, () => OpenProducts(), false, 16);
+            Button(footer, "조작 안내", 733, 12, 112, 44, () => app.Open(Page.Help), false, 16);
+            Button(footer, "제품 추적", 854, 12, 112, 44, () => OpenProducts(), false, 16);
             Text(footer, app.Touring ? "자동 시연 중      /      클릭하면 시연 종료" :
-                "WASD  이동    우클릭  회전    휠  확대    H  숨김", w - 685, 0, 515, 68, 16, grey, 0, TextAlignmentOptions.MidlineRight);
+                "WASD  이동    우클릭  회전    휠  확대    H  숨김", w - 608, 0, 438, 68, 16, grey, 0, TextAlignmentOptions.MidlineRight);
             Value(footer, () => $"{Live.PowerW / 1000f:0.0} kW", w - 153, 0, 128, 68, 22, aqua, 2, TextAlignmentOptions.MidlineRight);
 
             var alert = Button(root, "", 25, h - 168, 535, 80, () => app.Select(AlertTarget(), true)).transform;

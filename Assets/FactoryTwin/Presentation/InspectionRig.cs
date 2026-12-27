@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace FactoryTwin
 {
-    public enum ViewMode { Overview, Orbit, Walk, Track }
+    public enum ViewMode { Overview, Orbit, Walk, Track, ControlRoom }
 
     public sealed class InspectionRig : IDisposable
     {
@@ -17,7 +17,7 @@ namespace FactoryTwin
         readonly InputAction move, point, delta, click, drag, pan, scroll;
         readonly Renderer[] roof;
         readonly Transform truss;
-        readonly InputAction[] views = new InputAction[4];
+        readonly InputAction[] views = new InputAction[Enum.GetValues(typeof(ViewMode)).Length];
         public readonly InputAction Escape, Pause, Cycle, Clean, Confirm;
         public ViewMode Mode { get; private set; }
         public bool Intervened => click.WasPressedThisFrame() || drag.WasPressedThisFrame() ||
@@ -25,7 +25,8 @@ namespace FactoryTwin
         Vector3 pivot, eye;
         float yaw, pitch, range, animation;
         int follow;
-        bool overRoof;
+        bool overRoof, cut;
+        bool FirstPerson => Mode == ViewMode.Walk || Mode == ViewMode.ControlRoom;
 
         public InspectionRig(FactoryKit kit, Camera cam, LineView view)
         {
@@ -43,7 +44,7 @@ namespace FactoryTwin
             pan = actions.FindAction("UI/MiddleClick", true);
             scroll = actions.FindAction("UI/ScrollWheel", true);
             delta = tools.AddAction("Look", InputActionType.Value, "<Mouse>/delta");
-            for (int i = 0; i < 4; i++) views[i] = Key("View" + i, (i + 1).ToString());
+            for (int i = 0; i < views.Length; i++) views[i] = Key("View" + i, (i + 1).ToString());
             Escape = Key("Back", "escape");
             Pause = Key("Stop", "space");
             Cycle = Key("Next", "tab");
@@ -58,6 +59,7 @@ namespace FactoryTwin
 
         public void Set(ViewMode mode, int selected)
         {
+            cut |= Mode == ViewMode.ControlRoom || mode == ViewMode.ControlRoom;
             Mode = mode;
             follow = Mathf.Clamp(selected, 0, 7);
             switch (mode)
@@ -75,9 +77,14 @@ namespace FactoryTwin
                     range = 11;
                     break;
                 case ViewMode.Walk:
-                    eye = new Vector3(-8.5f, 1.68f, -2.31f);
-                    yaw = 58;
+                    eye = new Vector3(-7.92f, 1.68f, -1.96f);
+                    yaw = 56;
                     pitch = 3;
+                    break;
+                case ViewMode.ControlRoom:
+                    eye = new Vector3(0, 3.35f, 12.5f);
+                    yaw = 180;
+                    pitch = 13;
                     break;
                 case ViewMode.Track:
                     pivot = line.Location(follow);
@@ -97,8 +104,8 @@ namespace FactoryTwin
         public void Title(float dt)
         {
             animation += dt;
-            Vector3 pos = new Vector3(-8.58f + .21f * Mathf.Sin(animation * .29f), 2.54f + .13f * Mathf.Sin(animation * .41f), -3.72f);
-            var target = new Vector3(-6.25f, 1.47f, .66f);
+            Vector3 pos = new Vector3(-8.58f + .21f * Mathf.Sin(animation * .29f), 2.54f + .066f * Mathf.Sin(animation * .41f), -3.72f);
+            var target = new Vector3(-6.25f, 1.626f, .66f);
             camera.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos));
             camera.fieldOfView = 41f;
             Cutaway();
@@ -121,12 +128,18 @@ namespace FactoryTwin
                 {
                     yaw += velocity.x * .175f;
                     pitch -= velocity.y * .154f;
-                    pitch = Mathf.Clamp(pitch, Mode == ViewMode.Walk ? -69 : 5, 84);
+                    pitch = Mathf.Clamp(pitch, FirstPerson ? -69 : 5, 84);
                     if (Mode == ViewMode.Overview) Mode = ViewMode.Orbit;
                 }
                 Vector3 local = new Vector3(input.x, 0, input.y);
                 Quaternion heading = Quaternion.Euler(0, yaw, 0);
-                if (Mode == ViewMode.Walk)
+                if (Mode == ViewMode.ControlRoom)
+                {
+                    eye += heading * local * (dt * 2.3f);
+                    eye.x = Mathf.Clamp(eye.x, -2.9f, 2.9f);
+                    eye.z = Mathf.Clamp(eye.z, 10.82f, 13.51f);
+                }
+                else if (Mode == ViewMode.Walk)
                 {
                     var travel = heading * local * (dt * 3.35f);
                     eye = Walk(eye, new Vector3(travel.x, 0, 0));
@@ -152,11 +165,12 @@ namespace FactoryTwin
             if (Mode == ViewMode.Track) pivot = line.Location(follow);
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0);
             float narrow = Mathf.Max(1, 1.72f / Mathf.Max(.4f, camera.aspect));
-            Vector3 pos = Mode == ViewMode.Walk ? eye : pivot - rot * Vector3.forward * (range * narrow);
-            float t = snap ? 1 : 1 - Mathf.Exp(-10.5f * dt);
+            Vector3 pos = FirstPerson ? eye : pivot - rot * Vector3.forward * (range * narrow);
+            float t = snap || cut ? 1 : 1 - Mathf.Exp(-10.5f * dt);
+            cut = false;
             camera.transform.SetPositionAndRotation(Vector3.Lerp(camera.transform.position, pos, t),
                 Quaternion.Slerp(camera.transform.rotation, rot, t));
-            camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, Mode == ViewMode.Walk ? 67 : Mode == ViewMode.Track ? 44 : 53, t);
+            camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, FirstPerson ? 67 : Mode == ViewMode.Track ? 44 : 53, t);
             Cutaway();
             return pick;
         }
@@ -168,6 +182,8 @@ namespace FactoryTwin
             if (x > 18.85f || next.z < -11.36f || next.z > 14.65f) return start;
             if (x < 10.66f && next.z > -1.45f && next.z < (next.x > -7.8f && next.x < -3.08f ? 3.35f : 2.03f)) return start;
             if (x > 11.62f && x < 16.43f && next.z > -1.18f && next.z < 2.7f) return start;
+            if ((Mathf.Abs(x - 9) < .85f || Mathf.Abs(x - 14) < .85f) && next.z > -2.24f && next.z < -.82f) return start;
+            if (Mathf.Abs(next.x - PlantLayout.StationX(Plant.Tester)) < .72f && next.z > -2.08f && next.z < -.93f) return start;
             if (x < 17.02f && next.z > 5.68f) return start;
             if (Mathf.Abs(x - 9) < .95f && next.z < -10) return start;
             return next;

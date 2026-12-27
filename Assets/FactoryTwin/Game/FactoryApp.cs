@@ -27,6 +27,9 @@ namespace FactoryTwin
         int lastSave;
         bool snap, playingHistory;
         public bool Touring { get; internal set; }
+        // Offline recording can be faster or slower than wall time. Use the encoder cadence for both clocks.
+        public float FrameDuration => Touring && Time.captureDeltaTime > 0
+            ? Time.captureDeltaTime : Mathf.Min(Time.unscaledDeltaTime, .25f);
         public bool ShowPaths { get; set; } = true;
         Page returnPage;
         public Plant Current { get; private set; }
@@ -148,7 +151,7 @@ namespace FactoryTwin
         public void SetView(ViewMode mode)
         {
             Rig.Set(mode, Selected);
-            if (mode == ViewMode.Walk || mode == ViewMode.Overview) Panel = Pane.None;
+            if (mode == ViewMode.Walk || mode == ViewMode.Overview || mode == ViewMode.ControlRoom) Panel = Pane.None;
             Redraw();
         }
 
@@ -159,6 +162,11 @@ namespace FactoryTwin
         }
 
         public void TraceProduct(int id) => hud.OpenProducts(id);
+        public void ToggleHud()
+        {
+            Hidden = !Hidden;
+            Redraw();
+        }
 
         public void Select(int id, bool track = false)
         {
@@ -334,7 +342,7 @@ namespace FactoryTwin
 
         void Update()
         {
-            float dt = Mathf.Min(Time.unscaledDeltaTime, .25f);
+            float dt = FrameDuration;
             if (Rig.Escape.WasPressedThisFrame()) Back();
             else if (Rig.Confirm.WasPressedThisFrame())
             {
@@ -345,7 +353,7 @@ namespace FactoryTwin
             if (Screen == Page.Live)
             {
                 if (Rig.Pause.WasPressedThisFrame()) SetSpeed(0);
-                if (Rig.Clean.WasPressedThisFrame()) { Hidden = !Hidden; Redraw(); }
+                if (Rig.Clean.WasPressedThisFrame()) ToggleHud();
                 if (Rig.Cycle.WasPressedThisFrame()) Select((Selected + 1) % 8, true);
             }
             if (External) Receive(dt);
