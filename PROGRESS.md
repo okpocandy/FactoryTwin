@@ -30,3 +30,9 @@
 - 6축 IK와 FK, 로봇 계층, 파지와 필터, 제품 단계, 구동 헤드와 AGV 표시, 카메라 조작 클래스를 추가했다. 임시 프리뷰에서 83초의 공장 상태를 렌더로 확인한 뒤 해당 오브젝트를 제거했다.
 - 1,001자세에 대해 .NET 최대 FK 오차 0.00099 mm, Unity의 실제 Transform 계층 최대 오차 0.000738 mm 이하. .NET 시험의 인접 표본 최대 관절 변화는 1.026도. 아직 씬의 실행 컨트롤러와 화면에 상시 연결하기 전이다.
 - 다음은 uGUI, 실행·저장, 커리어 및 관제 연결이다. 사용자 선택은 uGUI이며 Unity에 포함된 TMP Essentials를 가져왔다. Malgun Gothic 보통/굵은 글리프 생성을 에디터에서 확인했다.
+
+## 2026-12-27 · 2~6 로컬 플레이
+
+- FactoryTwin 씬을 열고 Play하면 메뉴가 시작된다. 현장·관제·샌드박스·8개 계약과 운영안 비교, 초 단위 이력, 장애 주입·복구, 투자·정산·이어하기를 연결했다. 로컬 가상 설비로 실행 가능하다.
+- Play 모드 제목 화면에서 `unity command script run --file Tools/Verification/VerifyPlay.cs --entry VerifyPlay.Run --project-path D:/Unity_study/FactoryTwin --caller plugin --skill unity-pipeline --format json` 통과. 별도 Artifacts/profile-check에서 41.6초 재개, 정상/실패·재시작·백업 복구, 관절 검증. 에디터 플레이 화면에서 한글·정산·이력 확인.
+- 다음은 단계 4 외부 프로세스 연결과 통신 장애 검증, 단계 7 실제 Windows 빌드 검증이다. 운영안·계약 화면은 로컬 모델로 먼저 시험했다.

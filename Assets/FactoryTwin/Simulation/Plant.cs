@@ -68,6 +68,23 @@ namespace FactoryTwin.Simulation
             return copy;
         }
 
+        public bool IsValid()
+        {
+            if (Mission < 0 || Mission >= Contract.All.Length || Tick < 0 || Cells == null || Cells.Length != 6 ||
+                Carts == null || Carts.Length != 2 || Events == null || Events.Length != 14 ||
+                EventCount < 0 || EventCount > Events.Length || Kits < 0 || Kits > KitCapacity ||
+                Packed < 0 || Packed > OutputCapacity || (uint)Mode > (uint)Mode.Sandbox ||
+                (uint)Pace > (uint)Pace.Boost || (uint)Policy > (uint)Dispatch.Outbound ||
+                (uint)Result > (uint)Result.Lost) return false;
+            foreach (var cell in Cells)
+                if (cell == null || cell.Part < 0 || (cell.Part > 0 && cell.Required < 1)) return false;
+            foreach (var cart in Carts)
+                if (cart == null || (uint)cart.At >= PlantLayout.X.Length || (uint)cart.Next >= PlantLayout.X.Length ||
+                    (uint)cart.Home >= PlantLayout.X.Length || (uint)cart.Job > (uint)Job.Charge ||
+                    cart.Load < 0 || cart.Load > 5) return false;
+            return true;
+        }
+
         public Plant Forecast(int seconds, params Order[] changes)
         {
             var branch = Copy();
