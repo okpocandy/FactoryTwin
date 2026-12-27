@@ -47,6 +47,8 @@ static class Program
             p.Step();
             Audit(p);
         }
+        Check(p.Started <= Plant.TraceCapacity && p.Traces.Count(u => u.Shipped > 0) == p.Delivered &&
+            p.Traces.Count(u => u.Rejected) == p.Scrap && p.IsValid(), "Career trace mismatch " + mission);
         int end = p.Tick;
         p.Step();
         Check(p.Tick == end && !p.Issue(Order.Fast), "Finished shift changed");
@@ -100,6 +102,50 @@ static class Program
         Console.WriteLine($"Decision @ 66s | base {baseOnly.Delivered} -> {baseOnly.NetIncome}, unchanged extra {keepSettings.Delivered} -> {keepSettings.NetIncome}, adjusted extra {adjusted.Delivered} -> {adjusted.NetIncome}");
     }
 
+    static void CheckUnits()
+    {
+        var plant = Plant.Create(Mode.Monitor);
+        int lastShipped = 0, lastLoaded = 0;
+        for (int t = 1; t <= 36000; t++)
+        {
+            if (t == 900) plant.Issue(Order.Fast);
+            if (t == 2020) plant.Issue(Order.FaultCart);
+            if (t == 2510) plant.Issue(Order.RestoreFleet);
+            if (t == 4420) plant.Issue(Order.UpgradeFleet);
+            if (t == 8120) plant.Issue(Order.UpgradeCell);
+            if (t == 12450) plant.Issue(Order.ShipFirst);
+            if (t == 16823) plant.Issue(Order.FaultCell);
+            if (t == 17113) plant.Issue(Order.Service);
+            int shipped = plant.Delivered;
+            plant.Step();
+            int queued = 0, arrived = 0, aboardA = 0, aboardB = 0;
+            for (int id = plant.OldestId; id <= plant.Started; id++)
+            {
+                var unit = plant.FindUnit(id);
+                if (unit.Id != id || !unit.Valid(t))
+                    throw new Exception($"Invalid trace @{t} " + JsonSerializer.Serialize(unit, Wire));
+                if (unit.Loaded == t) { Check(id > lastLoaded, "Loading out of sequence"); lastLoaded = id; }
+                if (unit.Shipped == t) { Check(id > lastShipped, "Shipping out of sequence"); lastShipped = id; arrived++; }
+                if (unit.InQueue) queued++;
+                if (unit.InTransit) { if (unit.Vehicle == 1) aboardA++; else aboardB++; }
+                if (unit.Rejected && (unit.Loaded > 0 || unit.Shipped > 0)) throw new Exception("Shipped rejected unit");
+            }
+            Check(queued == plant.Packed && arrived == plant.Delivered - shipped, "Trace counters " + t);
+            Check(aboardA == (plant.Carts[0].Job == Job.Ship ? plant.Carts[0].Load : 0) &&
+                  aboardB == (plant.Carts[1].Job == Job.Ship ? plant.Carts[1].Load : 0), "Untracked load " + t);
+            if (t % 20 == 0) Check(plant.IsValid(), "Invalid snapshot at " + t);
+        }
+        Check(plant.FindUnit(1).Id == 0 && plant.FindUnit(plant.Started).Id == plant.Started, "Trace ring");
+        var csv = plant.ProductCsv().Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        Check(csv.Length == Plant.TraceCapacity + 1 && csv.All(row => row.Split(',').Length == 12), "Invalid export");
+        int bytes = JsonSerializer.SerializeToUtf8Bytes(new Telemetry { State = plant, Session = new string('A', 32) }, Wire).Length;
+        Check(bytes < 32768, "Telemetry exceeds receive buffer");
+        var invalid = plant.Copy();
+        invalid.Traces[(plant.Started - 1) % Plant.TraceCapacity].Shipped = 1;
+        Check(!invalid.IsValid(), "Bad shipping time accepted");
+        Console.WriteLine($"Unit tracing 1h | shipped {plant.Delivered}, scrap {plant.Scrap}, retained {csv.Length - 1}, frame {bytes} bytes");
+    }
+
     static void CheckAnalysis()
     {
         var state = Plant.Create(Mode.Monitor);
@@ -146,6 +192,7 @@ static class Program
     static void Main()
     {
         CheckAnalysis();
+        CheckUnits();
         CheckOffers();
         float maxError = 0, maxJump = 0;
         Joints lastPose = default;

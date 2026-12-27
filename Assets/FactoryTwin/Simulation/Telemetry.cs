@@ -5,7 +5,7 @@ namespace FactoryTwin.Simulation
     [Serializable]
     public sealed class Command
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public const int Port = 48761;
         public const string Endpoint = "ws://127.0.0.1:48761/plant";
         public int Protocol, Sequence, Value;

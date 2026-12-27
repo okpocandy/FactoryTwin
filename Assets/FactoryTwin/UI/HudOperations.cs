@@ -28,7 +28,11 @@ namespace FactoryTwin
             }
             if (id < Plant.CartA)
             {
-                Pair(box, 94, "작업 중 제품", () => Live.Cells[id].Part == 0 ? "없음" : $"FT-{Live.Cells[id].Part:0000}");
+                var unit = Button(box, "", 18, 94, 336, 41, () => OpenProducts(Live.Cells[id].Part));
+                unit.name = "Trace part";
+                Text(unit.transform, "작업 중 제품", 10, 0, 142, 41, 16, grey);
+                Value(unit.transform, () => Live.Cells[id].Part == 0 ? "전체 기록  →" : $"FT-{Live.Cells[id].Part:0000}  →",
+                    151, 0, 172, 41, 17, aqua, 1, TextAlignmentOptions.MidlineRight);
                 Pair(box, 137, "누적 처리", () => $"{Live.Cells[id].Finished}대");
                 Pair(box, 180, "후속 공정 대기", () => $"{Live.Cells[id].Blocked * .1f:N1}초");
                 Pair(box, 223, "작업 진척도", () => Live.Cells[id].Part == 0 ? "—" : $"{Live.Cells[id].Progress:P0}");

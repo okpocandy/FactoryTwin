@@ -41,6 +41,13 @@ public static class VerifyPlay
             Press("실시간 관제 시작     →");
             app.SetSpeed(0);
             Require(app.Screen == Page.Live && app.Current.Mode == Mode.Monitor, "Monitor start");
+            Press("제품 추적");
+            Require(app.Screen == Page.Products && app.Current.FindUnit(1).Shipped > 0, "Trace window");
+            Press("출하 완료");
+            Press("FT-0001");
+            Press("공정·운송");
+            Press("현재 위치 보기");
+            Require(app.Screen == Page.Live && app.Panel == Pane.Detail, "Locate unit");
             for (int i = 0; i <= 1000; i++)
             {
                 app.Line.Robot.Evaluate(i / 1000f, true);
@@ -75,6 +82,12 @@ public static class VerifyPlay
             for (int i = 0; i < 1800; i++) app.Current.Step();
             for (int i = 0; i < 80 && app.Screen != Page.Summary; i++) await Task.Yield();
             Require(app.Screen == Page.Summary && app.Current.Result == Result.Won && app.Profile.Unlocked == 2, "Win");
+            Press("제품 추적");
+            Press("불량 격리");
+            Press("FT-0011");
+            Require(app.Current.FindUnit(11).Rejected && app.Current.FindUnit(11).Shipped == 0, "Reject trace");
+            app.Back();
+            Require(app.Screen == Page.Summary, "Return to summary");
             Press("다시 시작");
             Require(app.Current.Tick == 0 && app.Current.Delivered == 0 && app.Current.Pace == Pace.Economy, "Restart");
             for (int i = 0; i < 1800; i++) app.Current.Step();
@@ -111,7 +124,15 @@ public static class VerifyPlay
             Require(store.Save(app.Profile), "Backup write");
             File.WriteAllText(Path.Combine(path, "factory-career.json"), "{broken");
             Require(store.Load().Unlocked == 3 && store.Load().ExtraWon(1), "Backup recovery");
-            return "PASS | alarms, analysis, forecast, career, restart, extra order, backup, sandbox, 1001 poses | max " + maxError + " mm";
+            var old = new Career { Version = 1, HasRun = true, Saved = Plant.Create(Mode.Career).Forecast(35) };
+            old.Saved.Traces = null;
+            File.WriteAllText(Path.Combine(path, "factory-career.json"), JsonUtility.ToJson(old));
+            var migrated = store.Load();
+            Require(migrated.Version == 2 && migrated.HasRun && migrated.Saved.Tick == 350 && migrated.Saved.FindUnit(1).Id == 0,
+                "Migrate older save without inventing timestamps");
+            var later = migrated.Saved.Forecast(60);
+            Require(later.IsValid() && later.FindUnit(later.Started).Id == later.Started, "Trace after migration");
+            return "PASS | alarms, analysis, trace, forecast, career, restart, extra order, backup, migration, sandbox, 1001 poses | max " + maxError + " mm";
         }
         finally
         {

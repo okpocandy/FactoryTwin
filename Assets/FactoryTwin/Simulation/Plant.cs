@@ -5,7 +5,7 @@ namespace FactoryTwin.Simulation
     // All mutable simulation state lives in this snapshot. Unity and the standalone device host
     // advance the same model. Quantities use pieces, deciseconds, Wh and 10,000 KRW.
     [Serializable]
-    public sealed class Plant
+    public sealed partial class Plant
     {
         public const int Hz = 10, Transfer = 20, KitCapacity = 9, OutputCapacity = 6;
         public const int CartA = 6, CartB = 7, Intake = 0, Robot = 1, Driver = 2, Tester = 3, Packer = 4, Buffer = 5;
@@ -72,6 +72,7 @@ namespace FactoryTwin.Simulation
             for (int i = 0; i < Cells.Length; i++) copy.Cells[i] = Cells[i].Clone();
             copy.Carts = new[] { Carts[0].Clone(), Carts[1].Clone() };
             copy.Events = (PlantEvent[])Events.Clone();
+            copy.Traces = (UnitTrace[])Traces.Clone();
             return copy;
         }
 
@@ -84,6 +85,13 @@ namespace FactoryTwin.Simulation
                 (uint)Pace > (uint)Pace.Boost || (uint)Policy > (uint)Dispatch.Outbound ||
                 (uint)Result > (uint)Result.Lost || (uint)Extra > (uint)ExtraOrder.Declined ||
                 Extra != ExtraOrder.Undecided && (Mode != Mode.Career || Contract.ExtraUnits == 0 || Tick < Contract.OfferStart * Hz)) return false;
+            if (Traces == null || Traces.Length != TraceCapacity || Started < 0 || Started > Tick) return false;
+            for (int i = 0; i < Traces.Length; i++)
+            {
+                var unit = Traces[i];
+                if (!unit.Valid(Tick) || (unit.Id != 0 && (unit.Id < OldestId || unit.Id > Started ||
+                    (unit.Id - 1) % TraceCapacity != i))) return false;
+            }
             for (int i = 0; i < EventCount; i++)
                 if ((uint)Events[i].Equipment > CartB) return false;
             foreach (var cell in Cells)
@@ -204,11 +212,14 @@ namespace FactoryTwin.Simulation
                 if (cell.Work < cell.Required)
                 {
                     if (++cell.Work < cell.Required) continue;
+                    if (i == Robot || i == Driver || i == Packer) Stamp(i, cell.Part);
                     if (i == Tester)
                     {
                         // Repeatable lot defects. Precision is a combined assembly and inspection recipe.
                         int frequency = Precision ? (VisionPlus ? 100 : 40) : (Pace == Pace.Boost ? 6 : 11);
-                        if (cell.Part % frequency == 0)
+                        bool rejected = cell.Part % frequency == 0;
+                        Stamp(Tester, cell.Part, rejected);
+                        if (rejected)
                         {
                             Scrap++;
                             Log(Tester, "검사 NG · 제품 " + cell.Part + " 격리");
@@ -223,6 +234,7 @@ namespace FactoryTwin.Simulation
                 if (i == Buffer)
                 {
                     if (Packed >= OutputCapacity) { cell.Blocked++; continue; }
+                    Stamp(Buffer, cell.Part);
                     Packed++;
                     LastPacked = Tick;
                     if (Packed == OutputCapacity) Log(Buffer, "출하 대기대 만재");
@@ -238,6 +250,7 @@ namespace FactoryTwin.Simulation
             if (Cells[Intake].Part == 0 && Kits > 0)
             {
                 Enter(Intake, ++Started);
+                Stamp(Intake, Started);
                 Kits--;
                 if (Kits == 0) Log(Intake, "부품 소진 · 보급 대기");
             }
@@ -306,6 +319,7 @@ namespace FactoryTwin.Simulation
                     else
                     {
                         cart.Load = Math.Min(Payload, Packed);
+                        Collect(index + 1, cart.Load);
                         Packed -= cart.Load;
                     }
                     if (cart.Load == 0) cart.Job = Job.Park;
@@ -315,6 +329,7 @@ namespace FactoryTwin.Simulation
                     if (cart.Job == Job.Supply) Kits += cart.Load;
                     else
                     {
+                        Deliver(index + 1);
                         Delivered += cart.Load;
                         Log(Buffer, cart.Load + "대 상차 · 누적 " + Delivered + "대");
                     }

@@ -8,7 +8,7 @@ namespace FactoryTwin
     [Serializable]
     public sealed class Career
     {
-        public int Version = 1;
+        public int Version = 2;
         public int Unlocked = 1;
         public int[] Stars = new int[Contract.All.Length];
         public int[] Earnings = new int[Contract.All.Length];
@@ -44,7 +44,7 @@ namespace FactoryTwin
 
         public bool Valid()
         {
-            if (Version != 1 || Unlocked < 1 || Unlocked > Contract.All.Length || Stars == null ||
+            if (Version != 2 || Unlocked < 1 || Unlocked > Contract.All.Length || Stars == null ||
                 Stars.Length != Contract.All.Length || Earnings == null || Earnings.Length != Stars.Length) return false;
             return !HasRun || (Saved != null && Saved.IsValid() && Saved.Mode == Mode.Career &&
                                Saved.Mission < Unlocked && Saved.Result == Result.Running);
@@ -62,6 +62,11 @@ namespace FactoryTwin
             {
                 if (!File.Exists(file)) return null;
                 var state = JsonUtility.FromJson<Career>(File.ReadAllText(file));
+                if (state != null && state.Version == 1)
+                {
+                    if (state.Saved != null) state.Saved.Traces = new UnitTrace[Plant.TraceCapacity];
+                    state.Version = 2;
+                }
                 return state != null && state.Valid() ? state : null;
             }
             catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is UnauthorizedAccessException)

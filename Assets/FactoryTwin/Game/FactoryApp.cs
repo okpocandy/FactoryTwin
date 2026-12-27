@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.UI;
 
 namespace FactoryTwin
 {
-    public enum Page { Home, Contracts, Live, Hold, Forecast, History, Help, Summary }
+    public enum Page { Home, Contracts, Live, Hold, Forecast, History, Help, Summary, Products }
     public enum Pane { None, Machines, Detail, Manage, Log, Analysis }
 
     [DefaultExecutionOrder(100)]
@@ -117,7 +117,7 @@ namespace FactoryTwin
 
         public void Open(Page page)
         {
-            if (page == Page.Help) returnPage = Screen;
+            if (page == Page.Help || page == Page.Products) returnPage = Screen;
             if (page == Page.History)
             {
                 HistoryIndex = Math.Max(0, history.Count - 16);
@@ -138,7 +138,7 @@ namespace FactoryTwin
             {
                 case Page.Home: break;
                 case Page.Contracts: Open(Page.Home); break;
-                case Page.Help: Open(returnPage); break;
+                case Page.Help: case Page.Products: Open(returnPage); break;
                 case Page.Summary: Home(); break;
                 case Page.Live: Open(Page.Hold); break;
                 default: Open(Page.Live); break;
@@ -157,6 +157,8 @@ namespace FactoryTwin
             if (GetComponent<Showcase>()) return;
             gameObject.AddComponent<Showcase>().Begin(this, export);
         }
+
+        public void TraceProduct(int id) => hud.OpenProducts(id);
 
         public void Select(int id, bool track = false)
         {

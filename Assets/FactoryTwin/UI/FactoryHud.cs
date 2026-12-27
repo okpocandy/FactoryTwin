@@ -225,6 +225,7 @@ namespace FactoryTwin
                 case Page.Forecast: Forecast(); break;
                 case Page.History: Playback(); break;
                 case Page.Help: Help(); break;
+                case Page.Products: Products(); break;
             }
             Refresh();
         }

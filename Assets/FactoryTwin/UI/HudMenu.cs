@@ -114,6 +114,7 @@ namespace FactoryTwin
             var p = Live;
             bool won = p.Result == Result.Won;
             var box = Modal(706, 596, $"CONTRACT   /   {p.Mission + 1:00}", won ? "계약 달성" : "계약 미달");
+            Button(box, "제품 추적", 480, 24, 122, 39, () => OpenProducts(), false, 15);
             Text(box, p.Contract.Title + (p.HasExtra ? "   /   추가 주문 포함" : ""), 32, 114, 460, 38, 23, bright, 1);
             Text(box, won ? $"등급  {p.StarCount} / 3" : "재도전 가능", 463, 115, 202, 38, 20, won ? aqua : red, 1, TextAlignmentOptions.MidlineRight);
             string[] names = { "도크 출하량", "양품률", "소비 전력량", "운영 시간", "보상에서 투자·정비비를 뺀 수익" };
