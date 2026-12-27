@@ -1,0 +1,4 @@
+file,choice_s,end_s,delivered,goal,net_10000_krw,result
+18-base.png,66.0,165.3,13,12,590,Won
+19-extra.png,66.0,180.0,16,17,-60,Lost
+20-adjusted.png,66.0,165.7,18,17,1020,Won

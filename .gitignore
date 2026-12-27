@@ -46,6 +46,7 @@ ExportedObj/
 /Tests/**/obj/
 /.dotnet/
 /Artifacts/
+/tmp/pdfs/
 /*.user
 *.unityproj
 *.sln

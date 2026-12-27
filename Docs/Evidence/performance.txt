@@ -1,0 +1,1 @@
+Unity 6000.7.1f1 | NVIDIA GeForce RTX 4070 Ti | 1600x900 | 4748 frames | 54.00 s | mean 87.9 fps | p95 11.12 ms | vsync 0 | target 90

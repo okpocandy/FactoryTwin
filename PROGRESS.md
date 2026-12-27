@@ -96,3 +96,24 @@
 - [임포터](Assets/FactoryTwin/Editor/WorkshopImporter.cs) v8에서 [Unity의 사전 의존성 선언](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AssetImporters.ScriptedImporter.GatherDependenciesFromSourceFile.html)으로 URP Lit와 GuardGlass를 먼저 임포트하고 경로로 로드한다. 누락되면 해당 경로를 출력한다. 런타임 코드, 메시 생성 규칙, GUID는 유지했다.
 - 이전에 실패한 복사본을 닫고 같은 Git 소스에 임포터 변경만 반영한 새 복사본에서 재검사했다. Unity 6000.7.1f1에서 첫 임포트 오류·경고 0건, 씬에서 LineA 연결 확인, 고정 메시 177개·정점 181,402개·재질 27종, 누락 0건이다. 새 복사본과 기존 프로젝트 모두 [Play 검증](Tools/Verification/VerifyPlay.cs)을 통과했다. 로봇 1,001개 자세의 끝점 최대 오차는 두 곳 모두 0.0007372688 mm다.
 - 다음은 새 복사본에서 Windows 빌드·실행을 확인하고, 기존 배포본과 결과를 대조해 최종 포트폴리오 및 재개 기준을 기록하는 것이다.
+
+## 2026-12-27 · 7B 완료 및 인수인계
+
+**현재 상태**　기획한 0~8단계의 이번 배포 범위는 완료했다. [실행 안내](README.md), [기획 및 산업 사례](GAME_DESIGN.md), [단계별 기준](ROADMAP.md), [작업 목록](TODO.md), [채용 근거·구현·회고와 재현 절차](Docs/PORTFOLIO.md)를 기준으로 이어간다. 실제 공장과 연결하지 않고도 사용하는 가상 공장이다. Windows용 Unity 6000.7.1f1과 uGUI를 사용한다.
+
+**실행 및 제출 자료**
+
+- 바로 실행할 때는 `Builds/FactoryTwin-Windows/Player/FactoryTwin.exe`를 연다. **자동 시연 60초**를 눌러 공장 전체를 본다. 첫 계약은 **커리어 → 첫 출하 → 운영 → 표준** 순서다. 외부 모의 관제는 같은 폴더 묶음의 `Server/FactoryTwin.Server.exe`를 필요할 때 실행한다. 자세한 안내는 [PLAY](Docs/PLAY.txt)에 있다.
+- 배포 ZIP은 `Builds/FactoryTwin-Windows.zip`이다. 검사했던 528개 파일 및 .NET 런타임과 Liberation Sans 고지문 5개를 합쳐 원본 533개와 압축본의 SHA-256을 각각 비교했다. 자동 시연 중 생성된 캡처, 개인 저장 파일, 디버그 파일은 배포에서 제외한다.
+- [7쪽 PDF](output/pdf/FactoryTwin-Portfolio.pdf)와 [실행 화면 20장, 제품·결정 CSV 및 수치 근거](Docs/Evidence/READ-ME.txt)를 Git에 보관했다. 모든 페이지를 렌더링해 한글과 겹침을 검토하고 본문·책갈피를 확인했다. [영상 자막](Docs/FactoryTwin-Tour.srt)도 보관했다. 측정 파일의 줄바꿈을 유지해 해시가 변하지 않도록 했다.
+- `Builds/FactoryTwin-Tour.mp4`는 Unity 화면과 기계음을 녹화한 1920 × 1080, 30 fps, 60초 영상이다. 한국어 자막 트랙과 별도 srt가 있다. 전체 디코딩과 16개 시점의 재생을 확인했다. `Builds/FactoryTwin-Portfolio.zip`에는 PDF, 영상, 자막과 근거 파일 총 29개가 들어 있다. 모두 원본과 해시가 같다. ZIP의 SHA-256은 `ECF703EE14ADE0DC11FB75792F5405E05EE41298FD81700839F46C1CF3CAA0D9`다. Builds 폴더는 로컬 전용이며 복제 시 [재현 절차](Docs/PORTFOLIO.md)를 따른다.
+
+**최종 검증**
+
+- 배포 빌드 `build_e1f5d64a2851`은 `aa54687`의 런타임이다. 빌드 오류·경고 0건. 1280 × 720 D3D11, 1600 × 900 D3D12, 1920 × 1080 D3D12 모두 15장 저장, 18대 중 11대 출하, 종료 코드 0이었고 제품 기록은 같았다. RTX 4070 Ti, 목표 90 fps, 1600 × 900에서 PNG 저장 포함 약 54초간 평균 87.9 fps, p95 11.12 ms다. D3D12에서는 디버그 정보 큐 조회 진단 1건이 있었고 실행 중 예외는 없었다.
+- `3f599a8`과 같은 소스로 빈 캐시에서 재현한 독립 빌드 `build_0b5392372feb`도 오류·경고 0건이다. 두 Assembly-CSharp의 메서드 본문 533개를 IL 바이트로 비교해 차이가 없었다. 재빌드 실행은 1600 × 900 D3D12에서 평균 87.5 fps, 종료 0, 1,377틱 계약 성공이다. 15개 화면의 수량·양품률과 제품 CSV 해시가 배포본과 같았다. 촬영 시각은 실시간 화면에서 최대 0.1초, 1초 간격 이력 화면에서 1초 차이가 났다. [공정 검증 조건 541,167개](Docs/Evidence/model-checks.txt), Unity Play, 통신 복구, 정적 검사 194개 파일도 통과했다.
+- 사용자 계정의 커리어를 테스트에 사용하지 않았다. 임시 배치 에디터, 시험 서버·플레이어와 검증용 복사본을 정리했다. 작업 에디터는 FactoryTwin 씬이 열린 편집 모드, 저장할 씬 변경 없음, autoTick은 기존 false다.
+
+**재개 기준**　루트 main에서 `git status --short --branch`와 `git log -6 --oneline`을 확인한다. 초기 `c75dd99`는 루트 main의 조상이고 `git fsck`를 통과했다. 처음에 기록한 하위 FactoryTwin 폴더는 마무리 시점에는 보이지 않았다. 별도 폴더를 만들거나 원격에 푸시하지 않았다. 에디터에서는 [FactoryTwin 씬](Assets/Scenes/FactoryTwin.unity)을 열고 Play를 누른다. 자세한 시험은 [검증 코드](Tools/Verification)와 포트폴리오 근거 장부에 있다.
+
+**검증 범위**　8개 계약의 제한 시간 합은 1배속 기준 28분 35초다. 실제 사용자 플레이 시간과 난도는 측정 전이다. 장기 목표인 1~2시간 분량, 다른 PC에서의 성능, 실물 PLC·로봇과의 정합성, 토크·하중·충돌 안전성은 이번 검증에 포함하지 않았다.

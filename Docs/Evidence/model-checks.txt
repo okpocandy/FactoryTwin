@@ -1,0 +1,24 @@
+Analysis | 151 rolling windows, no state mutation, deadline and driver fault
+Unit tracing 1h | shipped 539, scrap 106, retained 64, frame 13294 bytes
+Extra 2, standard | Lost 16/17 @ 180.0s, net -60
+Extra 2 | Won 18/17 @ 143.9s, 553Wh, net 1020
+Extra 3 | Won 20/18 @ 153.5s, 586Wh, net 790
+Extra 4 | Won 21/20 @ 174.7s, 674Wh, net 1240
+Extra 5 | Won 27/25 @ 193.9s, 743Wh, net 1400
+Extra 6 | Won 32/32 @ 218.2s, 810Wh, net 1550
+Extra 7 | Won 21/20 @ 245.8s, 405Wh, net 2120
+Extra 8 | Won 40/38 @ 240.8s, 922Wh, net 2640
+Decision @ 66s | base 13 -> 590, unchanged extra 16 -> -60, adjusted extra 18 -> 1020
+IK 1001 poses | max FK error 0.00099 mm, max step 1.026 deg
+M1 idle Lost 9 | assisted Won 11/11 @ 137.5s 92% 354Wh
+M2 idle Lost 3 | assisted Won 13/12 @ 165.3s 94% 428Wh
+M3 idle Lost 0 | assisted Won 16/15 @ 174.2s 94% 440Wh
+M4 idle Lost 20 | assisted Won 17/16 @ 187.3s 100% 510Wh
+M5 idle Lost 16 | assisted Won 21/21 @ 176.1s 100% 678Wh
+M6 idle Lost 19 | assisted Won 27/27 @ 186.0s 85% 690Wh
+M7 idle Lost 13 | assisted Won 16/16 @ 208.7s 100% 343Wh
+M8 idle Lost 8 | assisted Won 31/30 @ 186.9s 100% 715Wh
+Balance 1h | shipped 382, scrap 38, wait ticks 995
+FeedFirst 1h | shipped 379, scrap 38, wait ticks 2122
+ShipFirst 1h | shipped 386, scrap 38, wait ticks 1431
+PASS | 541,167 checks

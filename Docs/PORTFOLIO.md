@@ -2,6 +2,8 @@
 
 최종 소개에 사용할 수 있는 구현, 재현 방법, 측정치, 한계와 출처를 보존한다. 기획서의 예시 수치를 실측값으로 사용하지 않는다. 기능을 소개할 때 해당 커밋의 코드와 실행 장면을 함께 확인한다.
 
+[7쪽 사례 연구](../output/pdf/FactoryTwin-Portfolio.pdf) · [검증 결과와 영상 순서](Evidence/READ-ME.txt) · [실행 안내](PLAY.txt) · [수치가 나온 테스트](Evidence/model-checks.txt)
+
 ## 지원 분야별 구성
 
 | 대상 | 시연 순서 | 근거로 남길 것 |
@@ -9,7 +11,20 @@
 | 산업용 Unity 개발 | 설비 연동 → 생산 상태 추적 → 정체 원인 확인 → 운영안 비교 | 데이터 계약, 재접속 시험, 물류와 생산 수량 일치, 비교 전후 수치 |
 | 게임 클라이언트 개발 | 첫 주문 → 현장 탐색 → 판단에 따른 결과 변화 → 정산과 재시도 | 조작·HUD, 상태 전이, 경로와 기구학, 데이터 기반 미션, 실행 성능 |
 
-직무 배경은 [아이지](https://zighang.com/recruitment/9fdef840-957d-45e1-9096-c225bfa5ef3d), [엔시스](https://zighang.com/recruitment/5eb6d557-32d8-48ca-9b98-40c65dc3764f), [데브시스터즈](https://www.wanted.co.kr/wd/338712), [도파민팩토리](https://dopaminefactory.ninehire.site/job_posting/xSnfIyrw?lang=en)의 공고에서 참고했다. 과거 공고 포함. 채용 가능성을 보장하지 않는다.
+### 채용 공고에서 고른 시연 기준
+
+아래 공고는 직무의 기술 요구를 비교한 사례다. 인턴·경력직과 마감 공고를 포함하며, 현재 모집 중인 포지션 목록이나 특정 연차의 지원 자격을 뜻하지 않는다.
+
+| 참고한 공고 | 확인한 업무와 적용 방법 |
+|---|---|
+| [아이지 Unity 3D 인턴](https://zighang.com/recruitment/9fdef840-957d-45e1-9096-c225bfa5ef3d) | 스마트팩토리와 디지털 트윈 콘텐츠 업무에 맞춰 [공장 전체](Evidence/03-floor.png)에서 [검사 불량](Evidence/11-reject.png)까지 시점을 바꾼다. |
+| [엔시스 Unity 3D 개발](https://zighang.com/recruitment/5eb6d557-32d8-48ca-9b98-40c65dc3764f) | 시뮬레이션, 사용자 조작과 데이터 연동을 함께 보여준다. [WebSocket 재연결 시험](../Tools/Verification/VerifyLink.cs)을 제시하고 실물 PLC 연동 경험과 구별한다. |
+| [데브시스터즈 게임 클라이언트](https://www.wanted.co.kr/wd/338712) | Unity·uGUI·C#과 게임 구조 설계를 보여 주기 위해 공정 모델, 미션 규칙, 화면과 저장을 나눈 경계를 설명한다. |
+| [도파민팩토리 클라이언트](https://dopaminefactory.ninehire.site/job_posting/xSnfIyrw?lang=en) | 최적화·디버깅과 Unity 도구 제작에 대응하는 근거로 [워크숍 임포터](../Assets/FactoryTwin/Editor/WorkshopImporter.cs)와 [독립 빌드 검증](../Tools/Verification/VerifyExport.ps1)을 시연한다. 이 프로젝트에서 성능을 측정한 플랫폼은 Windows다. |
+
+**디지털 트윈 지원용 소개**　가상 조립 공장을 0.1초 간격으로 계산하고 3D 설비, 제품 이력, 관제 지표에 연결했다. 체결기가 정지한 동일한 상태에서 네 가지 운영안을 비교하고 정비 시점과 출하량이 어떻게 달라지는지 추적했다.
+
+**게임 클라이언트 지원용 소개**　플레이어가 생산 속도, 품질, 배차와 투자를 바꾸는 운영 게임이다. 같은 주문을 받아도 운영 조건에 따라 납기 실패와 추가 이익이 갈리도록 구성했다. 8개 계약의 성공·실패, 추가 주문과 저장 복구를 회귀 테스트로 확인했다.
 
 ## 작성 원칙
 
@@ -49,7 +64,7 @@
 
 [Play 검증 도구](../Tools/Verification/VerifyPlay.cs)는 실제 게임 저장 경로를 대체한 테스트 폴더에 버전이 있는 JSON을 쓴다. 보통 운전 416틱에 저장해 같은 상태를 복원했고, 성공 후 재시작하면 0대에서 다시 시작해 무대응 실패가 재현됐다. 기본 파일을 손상시킨 뒤 백업에서 해금 기록도 복구했다. 에디터 실행과 독립 실행 파일 검증은 별도 항목이다.
 
-**의존 자료**　Unity 기본 URP 템플릿, com.unity.ugui의 TextMesh Pro 필수 리소스와 동봉 라이선스를 유지한다. 한글은 Windows 맑은 고딕, 표제는 Bahnschrift를 실행 시 읽는다. 해당 시스템 폰트 파일은 복사하지 않는다.
+**의존 자료**　Unity 기본 URP 템플릿, com.unity.ugui의 TextMesh Pro 필수 리소스와 동봉 라이선스를 유지한다. 한글은 Windows 맑은 고딕, 표제는 Bahnschrift를 실행 시 읽는다. 시스템 폰트 파일을 게임과 함께 배포하지 않는다. 배포 ZIP의 Licenses에는 Liberation Sans와 사용한 .NET 및 ASP.NET Core 런타임의 원본 고지문을 포함한다.
 
 ### 5 · 별도 프로세스와 양방향 동기화
 
@@ -98,3 +113,44 @@
 전체 시점에서 도크가 화면 밖으로 나가는 문제를 두 구역의 월드 좌표를 뷰포트에 투영해 검증했다. [InspectionRig](../Assets/FactoryTwin/Presentation/InspectionRig.cs)는 화면이 좁으면 원근 카메라 거리를 늘린다. 3가지 화면 비율에서 좌우 도크 외측 상단이 화면 안에 존재한다. 격자 펜스와 롤러의 계단 현상을 줄이기 위해 [Unity의 안티앨리어싱 방식](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/anti-aliasing.html)을 비교했다. 게임은 TAA를 사용한다. 캡처는 같은 프레임을 두 번째로 그리므로 이전 화면을 참조하지 않는 SMAA와 초과 표본 추출을 함께 사용한다.
 
 자동 시연 저장 직후 숨겨진 창이 남은 사례가 있어, 내보내기의 [백그라운드 실행](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-runInBackground.html)을 [종료 요청](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application.Quit.html)까지 유지하도록 고쳤다. 검증은 파일 개수, 제품 기록과 실제 종료 코드를 함께 확인한다.
+
+### 12 · 첫 계약의 실측과 근거
+
+[Windows 실행본의 시점별 기록](Evidence/frames.csv)에서 [정산 화면](Evidence/12-result.png)은 1,377틱이다. 1초 동안 절전 운전 후 표준으로 전환해 목표 11대를 137.7초에 달성했다. 처음부터 표준 운전을 지시한 공정 단위 시험의 137.5초와 조건이 다르다. [제품 18대 기록](Evidence/products.csv)에서 투입 18 = 출하 11 + 대기 2 + 공정 중 4 + 격리 1이다. 화면의 양품률은 13 / 14를 백분율로 바꿔 소수점 아래를 버린 92%다.
+
+- [FT-0001](Evidence/08-trace.png)은 투입 0.1초, 검사 20.6초, 포장 26.4초, 대기 28.5초, 적재 59.7초, 출하 63.8초다. 전체 63.7초 중 운반차를 기다린 시간은 31.2초다. [FT-0011](Evidence/11-reject.png)은 104.6초에 불량으로 격리했다.
+- 별도로 [고장 재현](Evidence/13-fault.png) 후 [운영안 비교](Evidence/14-forecast.png)에서 90초간 예상 추가 출하가 현 상태 유지 3대, 체결기 정비 7대였다. [복구 화면](Evidence/15-recovery.png)은 8초 정비가 끝난 뒤 찍었다. 이 장면은 90초 전체의 실측이 아니다.
+- [추가 주문 화면](Evidence/17-offer.png)에서 [기본 계약](Evidence/18-base.png), [설정 유지](Evidence/19-extra.png), [운전 조정](Evidence/20-adjusted.png)을 비교한다. [결정별 CSV](Evidence/decisions.csv)에 출하량과 순수익을 남겼다.
+- [성능 기록](Evidence/performance.txt)은 RTX 4070 Ti 기준 1600 × 900, 54초, 4,748프레임, 평균 87.9 fps, 프레임 간격 95백분위 11.12 ms다. 화면과 KPI가 포함된 실행본의 자동 시연 1회 기록이다. 7A의 초기 빌드 값과 섞지 않는다.
+
+### 13 · 캐시가 없는 첫 실행
+
+작업하던 PC에서 정상인 프로젝트도 소스만 새 경로로 가져오면 다르게 동작했다. `aa54687`을 별도로 추출해 처음 임포트하자 공장 재질 생성 시점에 URP Lit 셰이더를 찾지 못했고 `LineA.workshop`이 비어 있었다. [임포터](../Assets/FactoryTwin/Editor/WorkshopImporter.cs)에서 [셰이더 의존성을 미리 선언](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AssetImporters.ScriptedImporter.GatherDependenciesFromSourceFile.html)하고 경로를 지정해 불러오도록 고쳤다. 수정 커밋은 `3f599a8`이다.
+
+빈 캐시에서 같은 절차를 다시 실행했다. 고정 메시 177개와 재질 27종 및 씬 참조가 모두 유효했다. Play 검증과 독립 Windows 빌드, 실행·종료가 통과했다. 두 실행에서 [제품 이력](Evidence/products.csv)은 바이트 단위로 같았다. 실시간 시연은 프레임 경계에 따라 캡처 시각이 조금씩 달라진다. [이력 화면](Evidence/09-replay.png)은 1초 단위로 저장한 상태를 사용해 67초와 66초가 표시됐다. 15개 화면의 양품·출하 수와 양품률은 모두 일치했다. 재현을 확인할 때는 캡처 이미지 자체와 공장 계산 결과를 구분한다.
+
+## 재현 절차
+
+공정 모델과 Windows 빌드 절차는 [루트 문서](../README.md)를 따른다. 다음 PowerShell 함수는 Unity CLI 1.4.0에서 실행할 파일과 진입점만 바꾼다. 루트에서 FactoryTwin 씬을 열고 Play 첫 화면을 유지한다. CLI 호출 중 편집기 시간이 멈추는 환경에서는 에디터를 전면에 둔다.
+
+```powershell
+function Invoke-FactoryVerification([string]$Suite, [string]$Task) {
+    unity command script run --file "Tools/Verification/$Suite.cs" --entry "$Suite.$Task" --timeout 120 --project-path . --format json -- --timeout 105
+}
+Invoke-FactoryVerification VerifyPlay Run
+```
+
+1. **통신**　실제 조작 중인 세션과 구분해 새 모의 서버를 시작한다. `Invoke-FactoryVerification VerifyLink Run`을 실행한다. 에디터 Play 상태를 유지하며 해당 서버만 종료하고 `Invoke-FactoryVerification VerifyLink Loss`를 실행한다. 서버를 새로 시작하고 `Invoke-FactoryVerification VerifyLink Recover`를 실행한 뒤 시험 서버를 종료한다. 두 세션 ID가 달라야 하며 명령 적용과 이력 초기화를 확인한다.
+2. **Windows 자료**　`./Tools/Verification/VerifyExport.ps1`으로 실행 화면 원본 PNG 15장, 시점과 제품 CSV, 성능 기록을 만든다. `-Graphics D3D11 -Width 1280`, `-Graphics D3D12 -Width 1920`으로 다른 설정을 시험할 수 있다. 기본 실행 결과는 Player/Captures 폴더에 날짜별로 생긴다.
+3. **결정별 자료**　`Invoke-FactoryVerification RecordTour Evidence`로 `Artifacts/Decisions`에 16~20번 화면과 decisions.csv를 만든다. 계약 상태를 따로 복제해 기존 커리어는 건드리지 않는다.
+4. **영상**　첫 화면에서 `Invoke-FactoryVerification RecordTour Run`으로 60초 원본을 만든다. `./Tools/Distribution/FinalizeMovie.ps1 -FFmpeg <실행파일경로>`로 [한국어 자막](FactoryTwin-Tour.srt)과 소리를 묶고 전체 디코딩을 시험한다. `Invoke-FactoryVerification RecordTour Check`로 16개 시점의 재생을 확인한다. 이 작업에는 [imageio-ffmpeg 0.6.0](https://pypi.org/project/imageio-ffmpeg/0.6.0/)에 들어 있는 FFmpeg 7.1을 사용했다. 도구 자체는 게임에 포함하지 않았다.
+5. **자료 고정**　새 수치를 기존 기준과 비교한 뒤 이 문서와 [Evidence](Evidence)를 함께 갱신한다. 화면 번호와 CSV 이름을 유지한다. 새 미션이나 배차 규칙을 넣었다면 [Portfolio.py](../Tools/Distribution/Portfolio.py)의 수치 검증과 본문도 대조한다.
+6. **사례 연구**　Windows에서 맑은 고딕·Segoe UI·Consolas와 ReportLab 4.4.9를 갖춘 Python으로 `./Tools/Distribution/PackagePortfolio.ps1 -Python python -PdfOnly`를 실행한다. 영상과 자막이 준비되면 `-PdfOnly` 없이 실행해 전체 자료를 ZIP으로 묶는다. 7쪽의 한글, 그래프와 수치를 다시 검토한다. 이 도구는 실행·개발에 필수인 패키지와 분리되어 있다.
+
+## 구현 근거를 설명할 때
+
+- **기구학**　유효 해 중 자세가 뒤집히지 않는 조립용 해를 선택한다. 관절 한계와 궤적 샘플의 수치 오차를 확인한다. 충돌, 관절 토크, 실물 작업 정밀도를 증명하는 데 이 수치를 쓰지 않는다.
+- **로컬과 외부 상태**　로컬 모드와 별도 서버가 같은 규칙을 사용한다. 연동 중에는 서버가 보낸 상태가 기준이다. 이력과 비교 화면을 열어 둔 동안 서버는 계속 진행하므로 비교 시점과 명령 시점을 구분한다.
+- **자기소개에 남길 정보**　사용자가 선택한 복합 포트폴리오 방향, 현실적인 제조 현장과 uGUI, AI가 지원한 구현·검증·문서 작업을 구분한다. 직접 구현 또는 개선한 범위와 날짜는 이후 커밋을 근거로 보완한다. 개인 경력, 팀 규모, 매출·사업 효과를 추정해 쓰지 않는다.
+
+개발 과정에서 Unity CLI의 프로젝트·연동 안내와 Pipeline의 연결, 에디터 수명 주기, 스크립트, 컴파일·빌드, 런타임, 캡처 문서를 참고했다. Unity 플러그인의 게임 제작 가이드에서는 현장 표현·조명·카메라·메뉴·플레이 흐름·효과음·화면 평가를, URP와 UI 가이드에서는 후처리와 uGUI 캔버스·입력·스케일링을 참고했다.

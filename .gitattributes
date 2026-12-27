@@ -1,2 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep exported measurements byte-identical to the files in the evidence bundle.
+Docs/Evidence/*.csv -text whitespace=cr-at-eol
+Docs/Evidence/*.txt -text whitespace=cr-at-eol
+output/pdf/*.pdf binary

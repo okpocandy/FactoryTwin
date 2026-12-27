@@ -11,6 +11,23 @@ foreach ($name in $required) {
 }
 Copy-Item -LiteralPath (Join-Path $root 'Docs/PLAY.txt') -Destination $directory
 $files = @(Get-Item -LiteralPath (Join-Path $directory 'PLAY.txt'))
+# Include the original notices from the exact runtime packs resolved for this server.
+$licenses = Join-Path $directory 'Licenses'
+[void][IO.Directory]::CreateDirectory($licenses)
+$font = Join-Path $root 'Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt'
+$files += Copy-Item -LiteralPath $font -Destination $licenses -PassThru
+$assets = Get-Content -Raw -LiteralPath (Join-Path $root 'Server/FactoryTwin.Server/obj/project.assets.json') | ConvertFrom-Json
+$server = Get-Content -Raw -LiteralPath (Join-Path $directory 'Server/FactoryTwin.Server.runtimeconfig.json') | ConvertFrom-Json
+foreach ($framework in $server.runtimeOptions.includedFrameworks) {
+    $id = $framework.name.ToLowerInvariant() + '.runtime.win-x64/' + $framework.version
+    $pack = $assets.packageFolders.PSObject.Properties.Name | ForEach-Object { Join-Path $_ $id } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+    if (-not $pack) { throw "Publish the Windows server to restore runtime pack $id" }
+    foreach ($notice in 'LICENSE.txt','THIRD-PARTY-NOTICES.txt') {
+        $name = $framework.name + '-' + $notice
+        $files += Copy-Item -LiteralPath (Join-Path $pack $notice) -Destination (Join-Path $licenses $name) -PassThru
+    }
+}
 foreach ($section in 'Player', 'Server') {
     $files += Get-ChildItem -LiteralPath (Join-Path $directory $section) -Recurse -File |
         Where-Object { $_.FullName -notmatch '[/\\](Captures|[^/\\]*BackUpThisFolder[^/\\]*|[^/\\]*BurstDebugInformation[^/\\]*)[/\\]' -and

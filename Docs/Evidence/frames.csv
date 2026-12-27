@@ -1,0 +1,16 @@
+file,screen,tick,good,shipped,quality_percent,mode
+01-title.png,Home,840,8,6,100,Monitor
+02-contract.png,Live,130,0,0,,Career
+03-floor.png,Live,202,0,0,,Career
+04-analysis.png,Live,306,2,0,100,Career
+05-robot.png,Live,399,3,0,100,Career
+06-logistics.png,Live,597,5,0,100,Career
+07-control.png,Live,696,6,3,100,Career
+08-trace.png,Products,756,7,3,100,Career
+09-replay.png,History,670,6,3,100,Career
+10-aisle.png,Live,896,9,6,100,Career
+11-reject.png,Live,1056,10,8,90,Career
+12-result.png,Summary,1377,13,11,92,Career
+13-fault.png,Live,856,8,6,100,Monitor
+14-forecast.png,Forecast,859,8,6,100,Monitor
+15-recovery.png,Live,1019,9,8,100,Monitor
