@@ -16,6 +16,7 @@ namespace FactoryTwin
         readonly Transform[] kits = new Transform[Plant.KitCapacity], packed = new Transform[Plant.OutputCapacity];
         readonly Transform[] carriers = new Transform[2], pallets = new Transform[2];
         readonly Transform[,] cargo = new Transform[2, 5];
+        readonly MeshRenderer[,,] chargeBars = new MeshRenderer[2, 2, 4];
         readonly int[] cargoShown = { -1, -1 };
         readonly MeshRenderer[] indicators = new MeshRenderer[8];
         readonly Transform spindle, laser, seal;
@@ -105,21 +106,50 @@ namespace FactoryTwin
             Solid(t, Yellow, 0, .319f, 0, 1.107f, .283f, 1.551f);
             Solid(t, Graphite, 0, .455f, 0, 1.068f, .106f, 1.482f);
             Solid(t, Steel, 0, .525f, -.036f, .97f, .062f, 1.187f);
+            // Rubber runners, captive fasteners and a recessed lifting plate.
+            Solid(t, Tread, 0, .557f, -.035f, .52f, .008f, .997f, Box);
+            Solid(t, Graphite, 0, .564f, -.022f, .35f, .008f, .633f, Box);
+            Solid(t, Panel, 0, .569f, -.022f, .317f, .007f, .602f, Box);
+            for (int rib = -3; rib <= 3; rib++)
+                Solid(t, Rubber, 0, .574f, -.022f + rib * .074f, .226f, .006f, .013f, Box);
             for (int side = -1; side <= 1; side += 2)
             {
+                Solid(t, Graphite, side * .333f, .558f, -.035f, .104f, .009f, 1.08f, Box);
+                Solid(t, Rubber, side * .333f, .566f, -.035f, .075f, .019f, 1.02f);
+                Solid(t, Alloy, side * .467f, .561f, -.035f, .02f, .017f, 1.099f);
+                Solid(t, Yellow, side * .403f, .518f, .645f, .128f, .03f, .098f);
+                Drum(t, Red, side * .403f, .547f, .645f, .062f, .036f);
+                Solid(t, Rubber, side * .53f, .261f, .677f, .063f, .094f, .12f);
+                Solid(t, DarkGlass, side * .567f, .261f, .677f, .015f, .068f, .098f);
                 Solid(t, Graphite, side * .547f, .296f, 0, .051f, .14f, .847f);
                 Solid(t, White, side * .579f, .293f, -.207f, .017f, .083f, .216f);
+                Solid(t, DarkGlass, side * .576f, .297f, .23f, .013f, .09f, .277f);
+                for (int led = 0; led < 4; led++)
+                    chargeBars[i, (side + 1) / 2, led] = Solid(t, Teal, side * .585f, .297f, .154f + led * .043f,
+                        .011f, .042f, .029f, Box).GetComponent<MeshRenderer>();
+                for (int band = 0; band <= i; band++)
+                    Solid(t, Petrol, side * .589f, .293f, -.243f + band * .063f, .009f, .064f, .035f, Box, -18);
                 for (int axle = -1; axle <= 1; axle += 2)
                 {
+                    Drum(t, Graphite, side * .419f, .56f, axle * .516f - .035f, .049f, .009f);
+                    Drum(t, Alloy, side * .419f, .566f, axle * .516f - .035f, .03f, .007f);
                     Drum(t, Rubber, side * .464f, .139f, axle * .485f, .273f, .136f, 0, 90);
                     Drum(t, Alloy, side * .533f, .14f, axle * .485f, .162f, .033f, 0, 90);
+                    Drum(t, Graphite, side * .554f, .14f, axle * .485f, .088f, .026f, 0, 90);
+                    Solid(t, Rubber, side * .33f, .309f, axle * .771f, .307f, .105f, .029f);
                     Solid(t, axle > 0 ? Lamp : Red, side * .33f, .313f, axle * .773f, .25f, .068f, .031f);
                 }
             }
+            Solid(t, Rubber, 0, .29f, -.777f, .357f, .101f, .025f);
+            for (int slot = -2; slot <= 2; slot++)
+                Solid(t, Steel, slot * .056f, .289f, -.794f, .018f, .077f, .013f, Box, 0, 0, -18);
             Solid(t, Rubber, 0, .273f, .773f, .293f, .174f, .067f);
+            Solid(t, DarkGlass, 0, .276f, .808f, .247f, .094f, .021f);
             Drum(t, Graphite, 0, .572f, .623f, .203f, .197f);
-            indicators[Plant.CartA + i] = Drum(t, Green, 0, .653f, .623f, .189f, .064f).GetComponent<MeshRenderer>();
-            var stack = pallets[i] = Pivot(t, "Load", 0, .57f, -.096f);
+            Drum(t, Alloy, 0, .603f, .623f, .213f, .014f);
+            Drum(t, Rubber, 0, .689f, .623f, .203f, .019f);
+            indicators[Plant.CartA + i] = Drum(t, Green, 0, .653f, .623f, .208f, .056f).GetComponent<MeshRenderer>();
+            var stack = pallets[i] = Pivot(t, "Load", 0, .577f, -.096f);
             for (int j = 0; j < 5; j++)
             {
                 var tote = cargo[i, j] = Pivot(stack, "Tote", j == 4 ? 0 : j % 2 * .441f - .22f, .169f + j / 4 * .345f, j == 4 ? 0 : j / 2 * .482f - .241f);
@@ -160,8 +190,10 @@ namespace FactoryTwin
                 var p = flow[i];
                 p.Root.gameObject.SetActive(cell.Part != 0);
                 if (cell.Part == 0) continue;
-                float f = i == Plant.Driver && plant.CellFault ? 0 : alpha;
+                float f = i == Plant.Driver && plant.CellFault && cell.Transit == 0 ? 0 : alpha;
                 float x = PlantLayout.StationX(i) - Mathf.Max(0, cell.Transit - f) * (3.6f / Plant.Transfer);
+                // Stage the next housing on the inlet until the previous one clears its footprint.
+                if (i == Plant.Intake) x -= Mathf.Max(0, .76f - (cell.Work + f) * (3.6f / Plant.Transfer));
                 p.Root.localPosition = new Vector3(x, .938f, 0);
                 float progress = Work(cell, f);
                 bool carton = i > Plant.Packer || (i == Plant.Packer && progress >= .54f);
@@ -193,6 +225,13 @@ namespace FactoryTwin
                     if (!plant.CartFault || i == 0) pos = Vector3.MoveTowards(pos, target, alpha * (plant.FleetPlus ? .235f : .18f));
                 }
                 carriers[i].position = pos;
+                for (int led = 0; led < 4; led++)
+                {
+                    var paint = cart.Charge <= 2500 * led ? Steel : cart.Charge < 1650 ? Amber : Teal;
+                    var material = Kit.finishes[(int)paint];
+                    if (chargeBars[i, 0, led].sharedMaterial != material)
+                        chargeBars[i, 0, led].sharedMaterial = chargeBars[i, 1, led].sharedMaterial = material;
+                }
                 int loadKey = cart.Load + (cart.Job == Job.Ship ? 10 : 0);
                 if (cargoShown[i] != loadKey)
                 {

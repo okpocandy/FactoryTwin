@@ -49,8 +49,52 @@ static class Program
         return p;
     }
 
+    static void CheckAnalysis()
+    {
+        var state = Plant.Create(Mode.Monitor);
+        var history = new System.Collections.Generic.List<Plant>();
+        var meter = new LineAnalysis();
+        for (int i = 0; i <= 150; i++)
+        {
+            if (i == 40) state.Issue(Order.FaultCart);
+            if (i == 82) state.Issue(Order.RestoreFleet);
+            if (i == 102) state.Issue(Order.Fast);
+            history.Add(state.Copy());
+            string saved = JsonSerializer.Serialize(state, Wire);
+            meter.Measure(state, history);
+            Check(saved == JsonSerializer.Serialize(state, Wire), "Analysis changed state");
+            Check(meter.FromTick == Math.Max(0, state.Tick - LineAnalysis.HistorySeconds * Plant.Hz), "Window start");
+            var start = history[meter.FromTick / Plant.Hz];
+            Check(meter.WindowShipments == state.Delivered - start.Delivered, "Shipment counter delta");
+            Check(meter.BlockedTicks == state.Cells.Select((cell, n) => cell.Blocked - start.Cells[n].Blocked).Max(), "Maximum block");
+            var expected = state.Copy();
+            int empty = -1, full = -1, arrival = -1;
+            for (int tick = 0; tick <= LineAnalysis.LookAheadSeconds * Plant.Hz; tick++)
+            {
+                if (tick > 0) expected.Step();
+                if (empty < 0 && expected.Kits == 0) empty = tick;
+                if (full < 0 && expected.Packed == Plant.OutputCapacity) full = tick;
+                if (arrival < 0 && expected.Delivered > state.Delivered) arrival = tick;
+            }
+            Check(meter.EmptyKits == empty && meter.FullBuffer == full && meter.NextShipment == arrival, "Predicted event times");
+            Check(meter.ProjectedShipments == expected.Delivered - state.Delivered, "Projected quantities");
+            for (int j = 0; j < Plant.Hz; j++) state.Step();
+        }
+        var nearEnd = Plant.Create(Mode.Career).Forecast(147);
+        meter.Measure(nearEnd, Array.Empty<Plant>());
+        Check(meter.Horizon == 10 && meter.FromTick == nearEnd.Tick, "Forecast crossed deadline");
+        var transferring = Plant.Create(Mode.Monitor);
+        for (int t = 0; t < 300 && transferring.Cells[Plant.Driver].Transit == 0; t++) transferring.Step();
+        Check(transferring.Cells[Plant.Driver].Transit > 0, "No transfer to driver");
+        transferring.Issue(Order.FaultCell);
+        var stopped = transferring.Forecast(4);
+        Check(stopped.Cells[Plant.Driver].Transit == 0 && stopped.Cells[Plant.Driver].Work == 0 && stopped.CellFault, "Fault stopped the wrong drive");
+        Console.WriteLine("Analysis | 151 rolling windows, no state mutation, deadline and driver fault");
+    }
+
     static void Main()
     {
+        CheckAnalysis();
         float maxError = 0, maxJump = 0;
         Joints lastPose = default;
         for (int i = 0; i <= 1000; i++)

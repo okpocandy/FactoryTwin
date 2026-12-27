@@ -20,6 +20,12 @@ namespace FactoryTwin
             int id = app.Selected;
             var t = Value(box, () => states[(int)Live.Status(id)], 19, 54, 314, 29, 18, aqua, 1);
             updates.Add(() => t.color = StateColor(Live.Status(id)));
+            if (id == Plant.Robot || id >= Plant.CartA)
+            {
+                var path = Button(box, id == Plant.Robot ? "끝점 경로" : "예정 경로", 217, 54, 136, 34,
+                    () => { app.ShowPaths = !app.ShowPaths; Refresh(); }, false, 15);
+                Active(path, () => app.ShowPaths);
+            }
             if (id < Plant.CartA)
             {
                 Pair(box, 94, "작업 중 제품", () => Live.Cells[id].Part == 0 ? "없음" : $"FT-{Live.Cells[id].Part:0000}");
@@ -62,9 +68,22 @@ namespace FactoryTwin
                 Pair(box, 345, "경로 대기", () => $"{Cart().Wait * .1f:0.0}초");
                 Pair(box, 388, "경로 구간", () => $"{Cart().At:00} → {Cart().Next:00}");
                 Pair(box, 431, "위치  X / Z", () => $"{Cart().X:0.0} / {Cart().Z:0.0} m");
+                Pair(box, 474, "도착 지점", () => $"{Cart().Destination:00}  ·  {Destination(Cart().Destination)}");
             }
             Button(box, "설비 목록", 18, 559, 153, 54, () => app.Show(Pane.Machines));
             Button(box, "가까이 보기", 180, 559, 174, 54, () => app.SetView(ViewMode.Track), true);
+        }
+
+        static string Destination(int id)
+        {
+            switch (id)
+            {
+                case PlantLayout.Warehouse: return "부품 창고";
+                case PlantLayout.Supply: return "키트 공급";
+                case PlantLayout.Packing: return "출하 대기대";
+                case PlantLayout.Dock: return "출하 도크";
+                default: return "충전대";
+            }
         }
 
         float Joint(int i)
@@ -167,7 +186,7 @@ namespace FactoryTwin
                 var col = Block(box, i == 0 ? ink : rail, x, 168, 192, 325);
                 Text(col.transform, change.HasValue ? Plant.Describe(change.Value) : "현재 유지", 0, 0, 192, 54,
                     17, i == 0 ? grey : aqua, 1, TextAlignmentOptions.Midline);
-                string[] values = { "+" + (branch.Delivered - Live.Delivered) + "대", branch.Quality + "%",
+                string[] values = { "+" + (branch.Delivered - Live.Delivered) + "대", QualityLabel(branch) + "%",
                     branch.Packed + "대", $"{branch.EnergyWh - Live.EnergyWh:0.0} Wh",
                     !ok ? "예산 부족" : branch.Result == Result.Won ? "계약 달성" : branch.Result == Result.Lost ? "미달" : "가동 중" };
                 for (int r = 0; r < values.Length; r++)

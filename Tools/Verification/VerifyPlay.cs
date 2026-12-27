@@ -50,8 +50,15 @@ public static class VerifyPlay
             Require(maxError < .01f, "Transform mismatch");
             var data = app.Current;
             app.Apply(Order.FaultCell);
+            Press("Focus event");
+            Require(app.Selected == Plant.Driver && app.Panel == Pane.Detail, "Alarm focus");
+            Press("기록");
+            Press("Event 0");
+            Require(app.Selected == Plant.Driver && app.Rig.Mode == ViewMode.Track, "Event focus");
+            Press("분석");
+            Require(app.Panel == Pane.Analysis, "Analysis pane");
             int tick = data.Tick;
-            app.Open(Page.Forecast);
+            Press("운영안 비교");
             Require(data.Tick == tick && data.RepairLeft == 0, "Forecast leaked into live state");
             app.ChooseForecast(Order.Service);
             Require(data.RepairLeft == 80, "Apply forecast");

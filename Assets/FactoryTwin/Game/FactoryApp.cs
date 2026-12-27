@@ -8,7 +8,7 @@ using UnityEngine.InputSystem.UI;
 namespace FactoryTwin
 {
     public enum Page { Home, Contracts, Live, Hold, Forecast, History, Help, Summary }
-    public enum Pane { None, Machines, Detail, Manage, Log }
+    public enum Pane { None, Machines, Detail, Manage, Log, Analysis }
 
     [DefaultExecutionOrder(100)]
     public sealed class FactoryApp : MonoBehaviour
@@ -18,6 +18,7 @@ namespace FactoryTwin
         CareerStore store;
         FactoryHud hud;
         DeviceLink link;
+        MotionGuides paths;
         string session;
         int acknowledged;
         bool online;
@@ -26,6 +27,7 @@ namespace FactoryTwin
         int lastSave;
         bool snap, playingHistory;
         public bool Touring { get; internal set; }
+        public bool ShowPaths { get; set; } = true;
         Page returnPage;
         public Plant Current { get; private set; }
         public Plant Visible => Screen == Page.History && history.Count > 0 ? history[HistoryIndex] : Current;
@@ -56,6 +58,7 @@ namespace FactoryTwin
             store = new CareerStore(Application.persistentDataPath);
             Profile = store.Load();
             Line = new LineView(kit, transform);
+            paths = new MotionGuides(kit, Line.Movables);
             Rig = new InspectionRig(kit, inspection, Line);
             Audio = new MachineAudio(transform);
             var system = new GameObject("Factory input", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -351,6 +354,8 @@ namespace FactoryTwin
             }
 
             Line.Show(Visible, Screen == Page.History ? 0 : accumulated, snap ? 0 : dt * Speed);
+            bool guides = Screen == Page.Live && !Hidden && ShowPaths;
+            paths.Show(Visible, Line, guides && Panel == Pane.Detail ? Selected : -1, guides && Panel == Pane.Analysis);
             Audio.Update(Visible, OnTitle || (Screen == Page.Live && !Paused && (!External || Online)), dt);
             if (OnTitle) Rig.Title(dt);
             else

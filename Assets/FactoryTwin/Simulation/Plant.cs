@@ -76,6 +76,8 @@ namespace FactoryTwin.Simulation
                 Packed < 0 || Packed > OutputCapacity || (uint)Mode > (uint)Mode.Sandbox ||
                 (uint)Pace > (uint)Pace.Boost || (uint)Policy > (uint)Dispatch.Outbound ||
                 (uint)Result > (uint)Result.Lost) return false;
+            for (int i = 0; i < EventCount; i++)
+                if ((uint)Events[i].Equipment > CartB) return false;
             foreach (var cell in Cells)
                 if (cell == null || cell.Part < 0 || (cell.Part > 0 && cell.Required < 1)) return false;
             foreach (var cart in Carts)
@@ -184,8 +186,9 @@ namespace FactoryTwin.Simulation
             {
                 var cell = Cells[i];
                 if (cell.Part == 0) { cell.Idle++; continue; }
-                if (i == Driver && CellFault) continue;
+                // An in-flight conveyor completes its transfer even when the driver motor is stopped.
                 if (cell.Transit > 0) { cell.Transit--; continue; }
+                if (i == Driver && CellFault) continue;
                 if (cell.Work < cell.Required)
                 {
                     if (++cell.Work < cell.Required) continue;
@@ -388,7 +391,11 @@ namespace FactoryTwin.Simulation
                     break;
                 default: return false;
             }
-            Log(order == Order.RestoreFleet ? CartB : order == Order.Service ? Driver : Intake, Describe(order));
+            var actor = order == Order.RestoreFleet ? CartB : order == Order.Service ? Driver :
+                order == Order.UpgradeFleet || order == Order.Balance ? CartA :
+                order == Order.UpgradeCell ? Robot : order == Order.ShipFirst ? Buffer :
+                order == Order.UpgradeVision || order == Order.TogglePrecision ? Tester : Intake;
+            Log(actor, Describe(order));
             return true;
         }
 

@@ -49,7 +49,7 @@ namespace FactoryTwin
             var strip = Surface(root, 25, 94, 628, 86);
             Kpi(strip, 0, "양품 생산", () => Live.Good.ToString("N0"), "대");
             Kpi(strip, 1, "출하 완료", () => Live.Delivered.ToString("N0"), "대");
-            Kpi(strip, 2, "양품률", () => Live.Quality.ToString(), "%");
+            Kpi(strip, 2, "양품률", () => QualityLabel(Live), "%");
             Kpi(strip, 3, "설비종합효율", () => (100 * Live.Oee).ToString("0.0"), "%");
             if (Live.Mode == Mode.Career) Goal();
             SidePane();
@@ -70,10 +70,12 @@ namespace FactoryTwin
                 "WASD   이동      우클릭   회전      휠   확대      H   화면 숨김", w - 762, 0, 592, 68, 16, grey, 0, TextAlignmentOptions.MidlineRight);
             Value(footer, () => $"{Live.PowerW / 1000f:0.0} kW", w - 153, 0, 128, 68, 22, aqua, 2, TextAlignmentOptions.MidlineRight);
 
-            var alert = Surface(root, 25, h - 168, 535, 80);
+            var alert = Button(root, "", 25, h - 168, 535, 80, () => app.Select(AlertTarget(), true)).transform;
+            alert.name = "Focus event";
             var flag = Block(alert, aqua, 0, 0, 4, 80);
-            var title = Text(alert, "", 20, 8, 492, 28, 15, aqua, 1);
-            var note = Text(alert, "", 20, 35, 493, 36, 18, bright, 1);
+            var title = Text(alert, "", 20, 8, 447, 28, 15, aqua, 1);
+            var note = Text(alert, "", 20, 35, 447, 36, 18, bright, 1);
+            Text(alert, "→", 471, 0, 52, 80, 23, grey, 1, TextAlignmentOptions.Midline);
             updates.Add(() =>
             {
                 title.color = flag.color = Live.CellFault || Live.CartFault ? red : Live.Kits <= 1 || Live.Packed >= 4 ? orange : aqua;
@@ -95,6 +97,11 @@ namespace FactoryTwin
             });
             Markers();
         }
+
+        int AlertTarget() => Live.CellFault ? Plant.Driver : Live.CartFault ? Plant.CartB :
+            Live.Packed >= 4 ? Plant.Buffer : Live.Kits <= 1 ? Plant.Intake : Live.Events[0].Equipment;
+
+        static string QualityLabel(Plant state) => state.Good + state.Scrap > 0 ? state.Quality.ToString() : "—";
 
         void Kpi(Transform p, int i, string key, Func<string> getter, string unit)
         {
@@ -126,23 +133,25 @@ namespace FactoryTwin
         {
             float left = w - 397;
             var tabs = Surface(root, left, 94, 372, 61);
-            string[] names = { "설비", "운영", "기록" };
-            Pane[] panes = { Pane.Machines, Pane.Manage, Pane.Log };
-            for (int i = 0; i < 3; i++)
+            string[] names = { "설비", "운영", "분석", "기록" };
+            Pane[] panes = { Pane.Machines, Pane.Manage, Pane.Analysis, Pane.Log };
+            for (int i = 0; i < panes.Length; i++)
             {
                 var pane = panes[i];
-                Active(Button(tabs, names[i], 8 + i * 120, 9, 115, 43, () => app.Show(pane), false, 17),
+                Active(Button(tabs, names[i], 8 + i * 90, 9, 86, 43, () => app.Show(pane), false, 17),
                     () => app.Panel == pane || (pane == Pane.Machines && app.Panel == Pane.Detail));
             }
             if (app.Panel == Pane.None) return;
             var box = Surface(root, left, 162, 372, 636);
             string title = app.Panel == Pane.Machines ? "공정 및 물류" :
-                app.Panel == Pane.Manage ? "운영 설정" : app.Panel == Pane.Log ? "이벤트 기록" : devices[app.Selected];
+                app.Panel == Pane.Manage ? "운영 설정" : app.Panel == Pane.Log ? "이벤트 기록" :
+                app.Panel == Pane.Analysis ? "흐름 분석" : devices[app.Selected];
             Text(box, title, 20, 11, 266, 43, 22, bright, 1);
             Button(box, "접기", 285, 13, 68, 36, () => app.Show(Pane.None), false, 15);
             if (app.Panel == Pane.Machines) Machines(box);
             if (app.Panel == Pane.Detail) Details(box);
             if (app.Panel == Pane.Manage) Manage(box);
+            if (app.Panel == Pane.Analysis) Analysis(box);
             if (app.Panel == Pane.Log) Log(box);
         }
 
@@ -167,9 +176,14 @@ namespace FactoryTwin
             {
                 int id = i;
                 float y = 63 + i * 46;
-                Block(box, edge, 19, y, 334, 1);
-                Value(box, () => id < Live.EventCount ? Clock(Live.Events[id].Tick / 10) : "", 19, y, 60, 45, 16, dim, 2);
-                Value(box, () => id < Live.EventCount ? Live.Events[id].Message : "", 82, y, 278, 45, 15, bright);
+                var row = Button(box, "", 18, y, 336, 43, () =>
+                {
+                    if (id < Live.EventCount) app.Select(Live.Events[id].Equipment, true);
+                });
+                row.name = "Event " + id;
+                updates.Add(() => row.gameObject.SetActive(id < Live.EventCount));
+                Value(row.transform, () => id < Live.EventCount ? Clock(Live.Events[id].Tick / 10) : "", 10, 0, 58, 43, 16, dim, 2);
+                Value(row.transform, () => id < Live.EventCount ? Live.Events[id].Message : "", 73, 0, 257, 43, 15, bright);
             }
             Button(box, "이력 재생", 18, 571, 336, 46, () => app.Open(Page.History));
         }
