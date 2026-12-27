@@ -108,14 +108,70 @@ namespace FactoryTwin.Editor
             for (int i = 0; i < pixels.Length; i++)
             {
                 float x = i % size, y = i / size;
-                float grain = .7f + .14f * Mathf.PerlinNoise(x / 84, y / 84) +
+                float grain = .68f + .175f * Mathf.PerlinNoise(x / 84, y / 84) +
                               .06f * Mathf.PerlinNoise(x / 8, y / 8) + (float)rng.NextDouble() * .12f;
                 if (rng.NextDouble() < .013) grain *= .69f;
+                // Dust in the expansion joints. Use the actual tile UVs so the edges line up.
+                float edge = Mathf.Min(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
+                grain *= 1 - .145f * Mathf.Exp(-edge * .31f);
                 pixels[i] = new Color(grain, grain, grain, 1);
             }
             result.SetPixels32(pixels);
             result.Apply(true, true);
             return result;
+        }
+
+        public static Texture2D Kraft()
+        {
+            const int size = 256;
+            var tex = new Texture2D(size, size, TextureFormat.RGB24, true) { anisoLevel = 6 };
+            var pixels = new Color32[size * size];
+            var rng = new System.Random(174);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                int x = i % size, y = i / size;
+                int edge = Mathf.Min(Mathf.Min(x, 255 - x), Mathf.Min(y, 255 - y));
+                float tone = .86f + (float)rng.NextDouble() * .115f + .022f * Mathf.Sin(x * 1.047f);
+                if (edge < 7) tone *= .76f + edge * .036f;
+                if (edge == 8) tone = 1;
+                pixels[i] = new Color(tone, tone, tone, 1);
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        // A stylised handling label. Product identity and timestamps live in Traceability.
+        public static Texture2D Slip()
+        {
+            const int w = 256, h = 144;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, true) { anisoLevel = 8, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[w * h];
+            Color32 paper = new Color32(239, 238, 225, 255);
+            Color32 ink = new Color32(34, 43, 48, 255);
+            Color32 blue = new Color32(8, 98, 113, 255);
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = paper;
+            void Block(int x, int y, int width, int height, Color32 color)
+            {
+                for (int row = y; row < y + height; row++)
+                    for (int col = x; col < x + width; col++) pixels[row * w + col] = color;
+            }
+            Block(12, 110, 232, 22, blue);
+            for (int i = 0; i < 3; i++) Block(214 + 10 * i, 114, 6, 14, paper);
+            var rng = new System.Random(218);
+            for (int x = 12; x < 163; x += rng.Next(2, 5)) Block(x, 56, rng.Next(1, 6), 44, ink);
+            Block(12, 45, 232, 3, ink);
+            for (int i = 0; i < 3; i++) Block(14, 13 + i * 10, 90 + i * 25, 4, ink);
+            for (int i = 0; i < 2; i++)
+            {
+                int x = 194 + i * 30;
+                Block(x, 59, 7, 30, ink);
+                for (int j = 0; j < 13; j++) Block(x - j + 3, 101 - j, 1 + j * 2, 1, ink);
+            }
+            Block(178, 13, 65, 22, blue);
+            tex.SetPixels32(pixels);
+            tex.Apply(true, true);
+            return tex;
         }
 
         public static Texture2D RibTexture()

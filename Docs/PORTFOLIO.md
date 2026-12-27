@@ -92,3 +92,9 @@
 [관제실 콘솔](../Assets/FactoryTwin/Presentation/ControlDesk.cs)은 메인 화면과 같은 스냅샷의 수량과 양품률을 표시한다. 에디터에서 보이던 유리 너머 설비가 Windows 빌드에서는 가려졌다. [GuardGlass](../Assets/FactoryTwin/Presentation/GuardGlass.shader)에서 투명 패스, 알파 혼합, 시선 각도와 환경 큐브맵 반사를 명시했다. 실행본 관제실 시점에서 라인과 모니터가 모두 보이는지 확인했다. [Unity URP 셰이더 구조](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/writing-shaders-urp-basic-unlit-structure.html)와 [Blend](https://docs.unity3d.com/6000.0/Documentation/Manual/SL-Blend.html)를 참고했다.
 
 [RecordTour](../Tools/Verification/RecordTour.cs)는 에디터에서 공장 시계와 카메라에 초당 30프레임의 같은 간격을 공급하고 [MediaEncoder](https://docs.unity3d.com/kr/6000.0/ScriptReference/Media.MediaEncoder.html)로 렌더링 결과와 기계음을 기록한다. [FFmpeg](https://ffmpeg.org/ffmpeg-bitstream-filters.html#h264_005fmetadata)로 색상 메타데이터와 음량, 한국어 자막을 정리했다. 실시간 처리 성능은 Windows 실행본에서 따로 측정한다.
+
+### 11 · 전경과 근접 화면의 가독성
+
+전체 시점에서 도크가 화면 밖으로 나가는 문제를 두 구역의 월드 좌표를 뷰포트에 투영해 검증했다. [InspectionRig](../Assets/FactoryTwin/Presentation/InspectionRig.cs)는 화면이 좁으면 원근 카메라 거리를 늘린다. 3가지 화면 비율에서 좌우 도크 외측 상단이 화면 안에 존재한다. 격자 펜스와 롤러의 계단 현상을 줄이기 위해 [Unity의 안티앨리어싱 방식](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/anti-aliasing.html)을 비교했다. 게임은 TAA를 사용한다. 캡처는 같은 프레임을 두 번째로 그리므로 이전 화면을 참조하지 않는 SMAA와 초과 표본 추출을 함께 사용한다.
+
+자동 시연 저장 직후 숨겨진 창이 남은 사례가 있어, 내보내기의 [백그라운드 실행](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-runInBackground.html)을 [종료 요청](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application.Quit.html)까지 유지하도록 고쳤다. 검증은 파일 개수, 제품 기록과 실제 종료 코드를 함께 확인한다.

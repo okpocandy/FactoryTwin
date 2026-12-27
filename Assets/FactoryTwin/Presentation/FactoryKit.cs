@@ -6,7 +6,7 @@ namespace FactoryTwin
     {
         Concrete, Enamel, Alloy, Steel, Graphite, Rubber, Yellow, Orange, Petrol,
         White, Stripe, Crate, Blue, Pine, Teal, Red, Green, Amber, Screen, Lamp,
-        Sky, Glass, Panel, Tread, DarkGlass, Charcoal
+        Sky, Glass, Panel, Tread, DarkGlass, Charcoal, Waybill
     }
 
     public enum Shape { Box, Case, Cylinder, Pin, Sphere }

@@ -23,7 +23,9 @@ namespace FactoryTwin.Editor
         public void Build()
         {
             Floor();
-            Bake("01 Floor markings");
+            Bake("01 Floor markings", false);
+            Chargers();
+            Bake("01 Charge points");
             Envelope();
             Storage();
             Bake("04 Logistics");
@@ -149,7 +151,7 @@ namespace FactoryTwin.Editor
                         var delta = pos - previous.Value;
                         var axis = rotation * Vector3.forward;
                         var q = Quaternion.LookRotation(axis, delta);
-                        Part(Shape.Box, paint, (pos + previous.Value) / 2, new Vector3(.38f * s, delta.magnitude + .28f * s, .008f), q);
+                        Part(Shape.Box, paint, (pos + previous.Value) / 2, new Vector3(.48f * s, delta.magnitude + .36f * s, .008f), q);
                     }
                     previous = pos;
                 }

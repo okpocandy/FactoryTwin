@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using FactoryTwin;
+using FactoryTwin.Simulation;
 using Unity.Collections;
 using UnityEditor;
 using UnityEditor.Media;
@@ -41,6 +42,83 @@ public static class RecordTour
     public static Task<string> Run() => Encode(60, "Artifacts/FactoryTwin-Raw.mp4");
     public static Task<string> CheckSample() => Inspect(5, "Artifacts/Preview.mp4", new[] { 1, 4 });
     public static Task<string> Check() => Inspect(60, "Builds/FactoryTwin-Tour.mp4", new[] { 1, 6, 8, 10, 14, 19, 22, 25, 29, 33, 37, 41, 46, 49, 52, 58 });
+
+    // Reproduce the three branches from CheckOffers against the game's own HUD and settlement screen.
+    public static async Task<string> Evidence()
+    {
+        var app = Object.FindAnyObjectByType<FactoryApp>();
+        if (!Application.isPlaying || !app || app.Screen != Page.Home || app.Touring)
+            throw new InvalidOperationException("Start at FactoryTwin's title");
+        var view = Resources.FindObjectsOfTypeAll(typeof(Editor).Assembly.GetType("UnityEditor.GameView", true)).Cast<EditorWindow>().First();
+        var size = view.GetType().GetProperty("selectedSizeIndex", Flags);
+        var previous = size.GetValue(view);
+        var touring = typeof(FactoryApp).GetProperty(nameof(FactoryApp.Touring));
+        var profile = typeof(FactoryApp).GetProperty(nameof(FactoryApp.Profile));
+        var original = app.Profile;
+        const string folder = "Artifacts/Decisions";
+        Directory.CreateDirectory(folder);
+        var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+        async Task Capture(string name)
+        {
+            for (int i = 0; i < 5; i++) await NextFrame();
+            if (Screen.width != Width || Screen.height != Height) throw new IOException("Game view resolution mismatch");
+            Showcase.RenderFrame(app.Camera, image);
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
+        }
+        try
+        {
+            // Touring suppresses all writes, including auto-saves and settlement.
+            touring.SetValue(app, true);
+            profile.SetValue(app, new Career { Unlocked = 2 });
+            size.SetValue(view, FullHdIndex());
+            view.Repaint();
+            app.Launch(Mode.Monitor);
+            app.SetSpeed(0);
+            while (app.Current.Tick < 911) app.Current.Step();
+            app.SetView(ViewMode.Walk);
+            app.ToggleHud();
+            await Capture("16-assembly");
+
+            var branch = Plant.Create(Mode.Career, 1).Forecast(40).Forecast(26, Order.Service);
+            if (branch.Tick != 660 || !branch.CanDecide) throw new InvalidOperationException("No offer");
+            string csv = "file,choice_s,end_s,delivered,goal,net_10000_krw,result\n";
+            async Task Decide(string file, int delivered, int net, params Order[] orders)
+            {
+                app.Profile.Saved = branch;
+                app.Profile.HasRun = true;
+                app.ResumeCareer();
+                app.SetSpeed(0);
+                if (orders[0] == Order.DeclineExtra) await Capture("17-offer");
+                foreach (var order in orders) app.Apply(order);
+                var state = app.Current;
+                for (int i = 0; i < 1801 && state.Result == Result.Running; i++) state.Step();
+                if (state.Result == Result.Running || state.Delivered != delivered || state.NetIncome != net ||
+                    branch.Tick != 660 || !branch.CanDecide)
+                    throw new InvalidOperationException("Unexpected outcome for " + file);
+                app.Open(Page.Summary);
+                await Capture(file);
+                csv += FormattableString.Invariant($"{file}.png,66.0,{state.Seconds:F1},{state.Delivered},{state.Target},{state.NetIncome},{state.Result}\n");
+            }
+            await Decide("18-base", 13, 590, Order.DeclineExtra);
+            await Decide("19-extra", 16, -60, Order.AcceptExtra);
+            await Decide("20-adjusted", 18, 1020, Order.AcceptExtra, Order.ShipFirst, Order.Fast, Order.TogglePrecision);
+            File.WriteAllText(Path.Combine(folder, "decisions.csv"), csv);
+            return csv;
+        }
+        finally
+        {
+            Object.Destroy(image);
+            size.SetValue(view, previous);
+            view.Repaint();
+            if (app)
+            {
+                app.Home();
+                profile.SetValue(app, original);
+                touring.SetValue(app, false);
+                app.Home();
+            }
+        }
+    }
 
     static async Task<string> Inspect(int length, string file, int[] seconds)
     {

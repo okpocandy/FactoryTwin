@@ -53,6 +53,10 @@ namespace FactoryTwin.Editor
                 float x = -14 + 12 * col;
                 for (int j = 0; j < 19; j++) Box(Stripe, x + j * .32f, .006f, 5, .16f, .008f, .68f, 30);
             }
+        }
+
+        void Chargers()
+        {
             for (int j = 0; j < 2; j++)
             {
                 float x = j == 0 ? -9 : 9;
@@ -142,16 +146,28 @@ namespace FactoryTwin.Editor
                 Box(Panel, x, 1.76f, -.1f, 2.92f, 3.5f, .1f);
                 Box(Enamel, x, 4.04f, -.04f, 3.86f, .61f, .15f);
                 Label(sign < 0 ? "INBOUND 01" : "DISPATCH 02", Graphite, x, 4.04f, -.13f, .33f);
+                Box(Steel, x, 4.49f, 1.15f, 4.27f, .119f, 2.29f);
+                Box(Alloy, x, 4.375f, -.072f, 4.22f, .077f, .16f);
+                Box(Rubber, x, 3.62f, -.135f, 3.39f, .139f, .31f);
+                Box(Lamp, x, 3.567f, -.239f, 2.4f, .044f, .12f);
                 Box(Petrol, x, .28f, -.18f, 2.95f, .4f, .12f);
                 for (int j = -1; j <= 1; j++)
+                {
+                    Case(Rubber, x + j * .86f, 1.7f, -.159f, .795f, .412f, .091f);
                     Case(DarkGlass, x + j * .86f, 1.7f, -.16f, .72f, .34f, .11f);
+                }
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float dx = x + side * 1.73f;
+                    Box(Alloy, dx - side * .216f, 1.8f, -.158f, .08f, 3.57f, .14f);
+                    Box(Steel, dx + side * .2f, 1.82f, .045f, .112f, 3.63f, .118f);
+                    Box(Graphite, dx, 3.34f, -.087f, .263f, .45f, .088f);
+                    for (int j = 0; j < 4; j++)
+                        Box(Yellow, dx + side * .182f, .32f + j * .221f, -.046f, .255f, .107f, .035f, 0, side * 32);
                     Post(Yellow, dx, .57f, -.86f, .18f, 1.14f);
                     Post(Rubber, dx, .89f, -.86f, .19f, .16f);
                     Post(Steel, dx, .05f, -.86f, .33f, .1f);
-                    Box(Green, dx, 3.35f, -.113f, .14f, .28f, .06f);
+                    Box(Green, dx, 3.35f, -.15f, .14f, .28f, .06f);
                 }
             }
 
@@ -178,21 +194,31 @@ namespace FactoryTwin.Editor
                     float y = .13f + row * 1.44f;
                     Box(Steel, x, y, z, 2.68f, .08f, 1.48f);
                     Box(Orange, x, y, z - .8f, 2.72f, .148f, .1f);
-                    Box(White, x, y, z - .86f, .41f, .087f, .012f);
+                    Box(Waybill, x, y, z - .86f, .283f, .117f, .012f);
                     for (int slot = -1; slot <= 1; slot += 2)
                     {
                         if (rng.Next(10) == 0) continue;
                         float center = x + slot * .66f;
-                        Box(Pine, center, y + .13f, z, 1.18f, .13f, 1.25f);
+                        Box(Pine, center, y + .064f, z, 1.18f, .042f, 1.25f);
+                        for (int k = -1; k <= 1; k++)
+                            Box(Pine, center + k * .51f, y + .121f, z, .123f, .08f, 1.23f);
+                        Box(Pine, center, y + .18f, z, 1.18f, .04f, 1.25f);
                         int layers = rng.Next(1, 3);
                         var paint = rng.Next(5) == 0 ? Blue : Crate;
                         for (int l = 0; l < layers; l++)
                         {
                             float top = y + .47f + l * .56f;
-                            Box(paint, center, top, z, 1.13f, .54f, 1.17f);
-                            Box(paint == Blue ? Petrol : Pine, center, top + .204f, z, 1.15f, .092f, 1.2f);
-                            Box(White, center - .28f, top, z - .595f, .31f, .18f, .022f);
-                            Box(Graphite, center + .17f, top, z - .602f, .027f, .54f, .014f);
+                            int pieces = paint == Blue || (bay + row + l + bank) % 3 == 0 ? 2 : 1;
+                            float width = 1.13f / pieces;
+                            for (int k = 0; k < pieces; k++)
+                            {
+                                float cx = center + (k - (pieces - 1) * .5f) * width;
+                                Case(paint, cx, top, z, width - .016f, .54f, 1.17f);
+                                Box(paint == Blue ? Petrol : Pine, cx, top + .212f, z, width, .055f, 1.186f);
+                                Box(Waybill, cx - width * .183f, top, z - .591f, .252f, .144f, .015f);
+                                Box(Graphite, cx + width * .252f, top, z - .598f, .025f, .54f, .013f);
+                                Box(Graphite, cx + width * .252f, top + .274f, z, .025f, .009f, 1.186f);
+                            }
                         }
                     }
                 }

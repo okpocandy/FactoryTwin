@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using FactoryTwin.Simulation;
 
 namespace FactoryTwin
@@ -16,7 +17,6 @@ namespace FactoryTwin
         string folder;
         float time;
         int cue;
-        bool background;
         readonly List<float> intervals = new List<float>();
         readonly List<string> frames = new List<string>();
 
@@ -24,7 +24,6 @@ namespace FactoryTwin
         {
             app = owner;
             app.Touring = true;
-            background = Application.runInBackground;
             if (!export) return;
             Application.runInBackground = true;
             folder = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Captures", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
@@ -54,6 +53,10 @@ namespace FactoryTwin
             Canvas.ForceUpdateCanvases();
             var source = camera.targetTexture;
             var old = RenderTexture.active;
+            var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            var data = camera.GetComponent<UniversalAdditionalCameraData>();
+            var oldAA = data.antialiasing;
+            float oldScale = pipeline.renderScale;
             var target = RenderTexture.GetTemporary(pixels.width, pixels.height, 24, RenderTextureFormat.ARGB32);
             void Composite(ScriptableRenderContext context, Camera current)
             {
@@ -69,6 +72,11 @@ namespace FactoryTwin
             RenderPipelineManager.endCameraRendering += Composite;
             try
             {
+                // A second render within this frame must not reproject the live camera history.
+                // Oversample the scene up to UHD. The overlay stays at the requested output size.
+                data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                float scale = Mathf.Min(3840f / pixels.width, 2160f / pixels.height);
+                pipeline.renderScale = Mathf.Clamp(scale, 1f, 2f);
                 camera.targetTexture = target;
                 camera.Render();
                 RenderTexture.active = target;
@@ -77,6 +85,8 @@ namespace FactoryTwin
             finally
             {
                 RenderPipelineManager.endCameraRendering -= Composite;
+                data.antialiasing = oldAA;
+                pipeline.renderScale = oldScale;
                 camera.targetTexture = source;
                 RenderTexture.active = old;
                 RenderTexture.ReleaseTemporary(target);
@@ -137,9 +147,7 @@ namespace FactoryTwin
 
         public void End()
         {
-            app.Home();
-            app.Touring = false;
-            Application.runInBackground = background;
+            enabled = false;
             if (folder != null)
             {
                 File.WriteAllLines(Path.Combine(folder, "frames.csv"), frames);
@@ -155,8 +163,14 @@ namespace FactoryTwin
                         intervals.Count, sum, intervals.Count / sum, p95, QualitySettings.vSyncCount, Application.targetFrameRate);
                     File.WriteAllText(Path.Combine(folder, "performance.txt"), data);
                 }
-                Application.Quit();
+                // A hidden player must keep ticking until Unity processes the quit request.
+                // Returning to the menu or restoring focus-based pausing can strand it here.
+                Debug.Log($"FactoryTwin export completed: {frames.Count - 1} images. Exiting.");
+                Application.Quit(0);
+                return;
             }
+            app.Home();
+            app.Touring = false;
             Destroy(this);
         }
     }

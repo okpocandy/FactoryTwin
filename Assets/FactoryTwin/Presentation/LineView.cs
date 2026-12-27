@@ -83,8 +83,8 @@ namespace FactoryTwin
             var box = Pivot(parent, "Box");
             Solid(box, Crate, 0, .261f, 0, .632f, .522f, .586f);
             Solid(box, Pine, .068f, .265f, 0, .091f, .526f, .592f, Box);
-            Solid(box, White, -.142f, .265f, -.298f, .2f, .144f, .011f, Box);
-            Solid(box, Graphite, -.143f, .291f, -.306f, .14f, .047f, .012f, Box);
+            Solid(box, Waybill, -.142f, .265f, -.298f, .218f, .13f, .011f, Box);
+            Solid(box, Waybill, -.142f, .264f, .298f, .218f, .13f, .011f, Box);
             return box;
         }
 
@@ -164,7 +164,8 @@ namespace FactoryTwin
             {
                 var tote = cargo[i, j] = Pivot(stack, "Tote", j == 4 ? 0 : j % 2 * .441f - .22f, .169f + j / 4 * .345f, j == 4 ? 0 : j / 2 * .482f - .241f);
                 Solid(tote, Blue, 0, 0, 0, .421f, .331f, .46f);
-                Solid(tote, White, .04f, .034f, -.233f, .19f, .108f, .018f, Box);
+                Solid(tote, Waybill, .04f, .034f, -.233f, .19f, .108f, .018f, Box);
+                Solid(tote, Waybill, .04f, .034f, .233f, .19f, .108f, .018f, Box);
                 Solid(tote, Pine, 0, .16f, 0, .089f, .027f, .472f, Box);
             }
         }

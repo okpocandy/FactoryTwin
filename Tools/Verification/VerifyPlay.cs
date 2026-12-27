@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using FactoryTwin;
 using FactoryTwin.Simulation;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 // Run via Unity Pipeline in Play mode, from the title screen. No test code is shipped in the player.
@@ -20,6 +22,40 @@ public static class VerifyPlay
         var button = GameObject.Find(text)?.GetComponent<Button>();
         Require(button != null && button.isActiveAndEnabled && button.interactable, text);
         button.onClick.Invoke();
+    }
+
+    static void VerifyOverview(FactoryApp app)
+    {
+        var cam = app.Camera;
+        var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+        var cameraData = cam.GetComponent<UniversalAdditionalCameraData>();
+        var scale = pipeline.renderScale;
+        var aa = cameraData.antialiasing;
+        var live = cam.targetTexture;
+        var image = new Texture2D(640, 360, TextureFormat.RGB24, false);
+        try
+        {
+            foreach (float aspect in new[] { 16f / 9, 16f / 10, 4f / 3 })
+            {
+                cam.aspect = aspect;
+                app.Rig.Tick(0, false, true);
+                foreach (float x in new[] { -16.1f, 16.1f })
+                {
+                    var p = cam.WorldToViewportPoint(new Vector3(x, 4.5f, 0));
+                    Require(p.z > 0 && p.x > .01f && p.x < .99f && p.y > .05f && p.y < .95f, "Dock framing " + aspect);
+                }
+            }
+            cam.aspect = 16f / 9;
+            app.Rig.Tick(0, false, true);
+            Showcase.RenderFrame(cam, image);
+            Require(cam.targetTexture == live && scale == pipeline.renderScale && cameraData.antialiasing == aa,
+                "Capture changed camera or pipeline");
+        }
+        finally
+        {
+            cam.ResetAspect();
+            UnityEngine.Object.Destroy(image);
+        }
     }
 
     public static async Task<string> Run()
@@ -49,6 +85,7 @@ public static class VerifyPlay
             }
             Require(app.Camera.transform.position.z > 10 && app.Camera.transform.forward.z < -.8f, "Control booth view");
             app.SetView(ViewMode.Overview);
+            VerifyOverview(app);
             Press("제품 추적");
             Require(app.Screen == Page.Products && app.Current.FindUnit(1).Shipped > 0, "Trace window");
             Press("출하 완료");
@@ -140,7 +177,7 @@ public static class VerifyPlay
                 "Migrate older save without inventing timestamps");
             var later = migrated.Saved.Forecast(60);
             Require(later.IsValid() && later.FindUnit(later.Started).Id == later.Started, "Trace after migration");
-            return "PASS | alarms, analysis, trace, forecast, career, restart, extra order, backup, migration, sandbox, 1001 poses | max " + maxError + " mm";
+            return "PASS | 5 cameras, 3 aspects, capture, alarms, analysis, trace, forecast, career, restart, extra order, backup, migration, sandbox, 1001 poses | max " + maxError + " mm";
         }
         finally
         {

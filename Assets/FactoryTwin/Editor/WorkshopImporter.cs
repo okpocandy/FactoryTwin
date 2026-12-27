@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace FactoryTwin.Editor
 {
     // Importing one small source file builds static meshes without committing generated binary geometry.
-    [ScriptedImporter(6, "workshop")]
+    [ScriptedImporter(7, "workshop")]
     public sealed class WorkshopImporter : ScriptedImporter
     {
         [Serializable]
@@ -63,7 +63,7 @@ namespace FactoryTwin.Editor
                 kit.finishes[(int)id] = paint;
             }
 
-            Coat(Concrete, palette.floor, .05f, .31f, 0, floor);
+            Coat(Concrete, palette.floor, .05f, .38f, 0, floor);
             Coat(Enamel, palette.enclosure, .12f, .46f);
             Coat(Alloy, "BBC7CE", .7f, .5f);
             Coat(Steel, "647585", .68f, .48f);
@@ -74,9 +74,10 @@ namespace FactoryTwin.Editor
             Coat(Petrol, palette.brand, .18f);
             Coat(White, "EFF3F0", .07f);
             Coat(Stripe, palette.guide, 0, .28f);
-            Coat(Crate, "B88955", 0, .19f);
+            Coat(Crate, "CB9B63", 0, .21f, 0, Store(Fabrication.Kraft(), "Kraft liner"));
+            Coat(Waybill, "FAFAF7", 0, .28f, 0, Store(Fabrication.Slip(), "Freight slip"));
             Coat(Blue, "316698", .09f);
-            Coat(Pine, "D9AE76", .02f, .21f);
+            Coat(Pine, "DBB57E", .02f, .29f);
             Coat(Teal, "21C9C6", .15f, .42f, .3f);
             Coat(Red, "F43822", .1f, .38f, 1.3f);
             Coat(Green, "2AE99F", .05f, .4f, 1.25f);

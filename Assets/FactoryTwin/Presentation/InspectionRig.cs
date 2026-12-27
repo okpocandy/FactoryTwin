@@ -3,6 +3,7 @@ using FactoryTwin.Simulation;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace FactoryTwin
 {
@@ -12,6 +13,7 @@ namespace FactoryTwin
     {
         readonly FactoryKit hall;
         readonly Camera camera;
+        readonly UniversalAdditionalCameraData cameraData;
         readonly LineView line;
         readonly InputActionMap tools = new InputActionMap("Factory");
         readonly InputAction move, point, delta, click, drag, pan, scroll;
@@ -32,6 +34,7 @@ namespace FactoryTwin
         {
             hall = kit;
             camera = cam;
+            cameraData = cam.GetComponent<UniversalAdditionalCameraData>();
             line = view;
             roof = kit.roof.GetComponentsInChildren<Renderer>();
             foreach (var r in roof)
@@ -65,10 +68,10 @@ namespace FactoryTwin
             switch (mode)
             {
                 case ViewMode.Overview:
-                    pivot = new Vector3(0, .42f, -.6f);
-                    yaw = -12;
-                    pitch = 32;
-                    range = 17.1f;
+                    pivot = new Vector3(0, .7f, -.43f);
+                    yaw = 0;
+                    pitch = 35;
+                    range = 22.3f;
                     break;
                 case ViewMode.Orbit:
                     pivot = new Vector3(-2, 1, .1f);
@@ -103,6 +106,7 @@ namespace FactoryTwin
 
         public void Title(float dt)
         {
+            if (dt == 0 && !cameraData.resetHistory) cameraData.resetHistory = true;
             animation += dt;
             Vector3 pos = new Vector3(-8.58f + .21f * Mathf.Sin(animation * .29f), 2.54f + .066f * Mathf.Sin(animation * .41f), -3.72f);
             var target = new Vector3(-6.25f, 1.626f, .66f);
@@ -167,6 +171,7 @@ namespace FactoryTwin
             float narrow = Mathf.Max(1, 1.72f / Mathf.Max(.4f, camera.aspect));
             Vector3 pos = FirstPerson ? eye : pivot - rot * Vector3.forward * (range * narrow);
             float t = snap || cut ? 1 : 1 - Mathf.Exp(-10.5f * dt);
+            if ((snap || cut) && !cameraData.resetHistory) cameraData.resetHistory = true;
             cut = false;
             camera.transform.SetPositionAndRotation(Vector3.Lerp(camera.transform.position, pos, t),
                 Quaternion.Slerp(camera.transform.rotation, rot, t));
