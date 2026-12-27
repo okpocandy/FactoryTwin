@@ -25,10 +25,12 @@ namespace FactoryTwin
         float accumulated, updateTime, noticeTime, replayTime;
         int lastSave;
         bool snap, playingHistory;
+        public bool Touring { get; internal set; }
         Page returnPage;
         public Plant Current { get; private set; }
         public Plant Visible => Screen == Page.History && history.Count > 0 ? history[HistoryIndex] : Current;
         public LineView Line { get; private set; }
+        public MachineAudio Audio { get; private set; }
         public InspectionRig Rig { get; private set; }
         public Page Screen { get; private set; }
         public Pane Panel { get; private set; }
@@ -55,11 +57,15 @@ namespace FactoryTwin
             Profile = store.Load();
             Line = new LineView(kit, transform);
             Rig = new InspectionRig(kit, inspection, Line);
+            Audio = new MachineAudio(transform);
             var system = new GameObject("Factory input", typeof(EventSystem), typeof(InputSystemUIInputModule));
             system.transform.SetParent(transform, false);
             system.GetComponent<EventSystem>().sendNavigationEvents = false;
             hud = new FactoryHud(this);
             Home();
+            var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-factoryTour") >= 0 || Array.IndexOf(args, "-exportPortfolio") >= 0)
+                BeginTour(Array.IndexOf(args, "-exportPortfolio") >= 0);
         }
 
         public void Home()
@@ -141,6 +147,12 @@ namespace FactoryTwin
             Rig.Set(mode, Selected);
             if (mode == ViewMode.Walk || mode == ViewMode.Overview) Panel = Pane.None;
             Redraw();
+        }
+
+        public void BeginTour(bool export = false)
+        {
+            if (GetComponent<Showcase>()) return;
+            gameObject.AddComponent<Showcase>().Begin(this, export);
         }
 
         public void Select(int id, bool track = false)
@@ -339,6 +351,7 @@ namespace FactoryTwin
             }
 
             Line.Show(Visible, Screen == Page.History ? 0 : accumulated, snap ? 0 : dt * Speed);
+            Audio.Update(Visible, OnTitle || (Screen == Page.Live && !Paused && (!External || Online)), dt);
             if (OnTitle) Rig.Title(dt);
             else
             {
@@ -359,7 +372,7 @@ namespace FactoryTwin
         {
             if (Current == null) return;
             lastSave = Current.Tick;
-            if (Current.Mode != Mode.Career) return;
+            if (Touring || Current.Mode != Mode.Career) return;
             Profile.Capture(Current);
             if (!store.Save(Profile)) Toast("진행 저장 실패 · 폴더 권한을 확인하세요");
         }
@@ -370,6 +383,7 @@ namespace FactoryTwin
         void OnDestroy()
         {
             Detach();
+            Audio?.Dispose();
             Rig?.Dispose();
             hud?.Dispose();
         }

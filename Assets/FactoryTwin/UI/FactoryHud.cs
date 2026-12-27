@@ -141,7 +141,7 @@ namespace FactoryTwin
             colors.fadeDuration = .08f;
             btn.colors = colors;
             btn.interactable = !inactive;
-            btn.onClick.AddListener(() => action());
+            btn.onClick.AddListener(() => { app.Audio.Click(); action(); });
             Text(bg.transform, name, 4, -1, width - 8, height, size, inactive ? dim : accent ? ink : bright, 1, TextAlignmentOptions.Midline);
             return btn;
         }
@@ -233,6 +233,13 @@ namespace FactoryTwin
         {
             if (width != Screen.width || height != Screen.height) { Build(); return; }
             foreach (var fn in updates) fn();
+        }
+
+        void AudioButton(Transform parent, float x, float y, float width, float height)
+        {
+            var button = Button(parent, "효과음", x, y, width, height, () => { app.Audio.Cycle(); Refresh(); }, false, 16);
+            var text = button.GetComponentInChildren<TextMeshProUGUI>();
+            updates.Add(() => text.text = app.Audio.Level == 0 ? "효과음 꺼짐" : $"효과음   {app.Audio.Level} / 3");
         }
     }
 }

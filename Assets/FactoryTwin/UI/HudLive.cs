@@ -66,7 +66,8 @@ namespace FactoryTwin
             var toggle = Button(footer, "설비 표식", 515, 12, 116, 44, () => { names = !names; Build(); }, false, 16);
             Active(toggle, () => names);
             Button(footer, "조작 안내", 642, 12, 117, 44, () => app.Open(Page.Help), false, 16);
-            Text(footer, "WASD   이동      우클릭   회전      휠   확대      H   화면 숨김", w - 762, 0, 592, 68, 16, grey, 0, TextAlignmentOptions.MidlineRight);
+            Text(footer, app.Touring ? "자동 시연 중      /      클릭하면 시연 종료" :
+                "WASD   이동      우클릭   회전      휠   확대      H   화면 숨김", w - 762, 0, 592, 68, 16, grey, 0, TextAlignmentOptions.MidlineRight);
             Value(footer, () => $"{Live.PowerW / 1000f:0.0} kW", w - 153, 0, 128, 68, 22, aqua, 2, TextAlignmentOptions.MidlineRight);
 
             var alert = Surface(root, 25, h - 168, 535, 80);

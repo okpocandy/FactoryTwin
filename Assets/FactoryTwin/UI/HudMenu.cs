@@ -8,7 +8,7 @@ namespace FactoryTwin
     {
         void Title()
         {
-            Block(root, Hex(0x04121D, .99f), 0, 0, w * .727f, h).sprite = fade;
+            Block(root, Hex(0x04121D, .99f), 0, 0, w * .834f, h).sprite = fade;
             Block(root, Hex(0x04121D, .10f), 0, 0, w, h);
             Logo(root, 70, 53, 28);
             Text(root, "ASSEMBLY   /   A01", 120, 48, 360, 37, 18, bright, 2).characterSpacing = 4;
@@ -25,7 +25,9 @@ namespace FactoryTwin
             if (app.Profile.HasRun)
                 Button(root, "교대 이어하기  /  " + app.Profile.Saved.Contract.Title, 77, top + 142, 347, 50, app.ResumeCareer, false, 16);
             Button(root, "조작 안내", 77, h - 86, 122, 43, () => app.Open(Page.Help), false, 16);
-            Button(root, "종료", 209, h - 86, 83, 43, Quit, false, 16);
+            AudioButton(root, 209, h - 86, 131, 43);
+            Button(root, "종료", 350, h - 86, 74, 43, Quit, false, 16);
+            Button(root, "자동 시연   60초", w - 248, 48, 193, 46, () => app.BeginTour());
             var live = Block(root, Hex(0x091824, .9f), w - 284, h - 85, 232, 43);
             Block(live.transform, aqua, 18, 18, 8, 8);
             Text(live.transform, "SIMULATION   /   LINE  A", 43, 0, 183, 42, 15, bright, 2);
@@ -98,7 +100,8 @@ namespace FactoryTwin
             Button(box, "조작 안내", 32, 187, 448, 52, () => app.Open(Page.Help));
             Button(box, "현재 교대 다시 시작", 32, 251, 448, 52, () => app.Launch(Live.Mode, Live.Mission));
             Button(box, "메인 메뉴", 32, 315, 448, 52, app.Home);
-            Button(box, "종료", 32, 379, 448, 52, Quit);
+            AudioButton(box, 32, 379, 219, 52);
+            Button(box, "종료", 261, 379, 219, 52, Quit);
             Text(box, app.External ? "메뉴 중에도 외부 서버는 독립적으로 작동합니다." :
                 Live.Mode == Mode.Career ? "커리어는 자동 저장됩니다." : "현재 실험은 메뉴로 돌아가면 초기화됩니다.",
                 32, 448, 448, 34, 16, grey, 0, TextAlignmentOptions.Midline);

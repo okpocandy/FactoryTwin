@@ -20,6 +20,8 @@ namespace FactoryTwin
         readonly InputAction[] views = new InputAction[4];
         public readonly InputAction Escape, Pause, Cycle, Clean, Confirm;
         public ViewMode Mode { get; private set; }
+        public bool Intervened => click.WasPressedThisFrame() || drag.WasPressedThisFrame() ||
+            Escape.WasPressedThisFrame() || Pause.WasPressedThisFrame() || move.ReadValue<Vector2>().sqrMagnitude > .001f;
         Vector3 pivot, eye;
         float yaw, pitch, range, animation;
         int follow;
