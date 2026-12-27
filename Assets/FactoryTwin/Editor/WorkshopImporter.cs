@@ -9,9 +9,15 @@ using Object = UnityEngine.Object;
 namespace FactoryTwin.Editor
 {
     // Importing one small source file builds static meshes without committing generated binary geometry.
-    [ScriptedImporter(7, "workshop")]
+    [ScriptedImporter(8, "workshop")]
     public sealed class WorkshopImporter : ScriptedImporter
     {
+        const string LitPath = "Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader";
+        const string GlassPath = "Assets/FactoryTwin/Presentation/GuardGlass.shader";
+
+        // Unity must import both shaders before this asset, even with an empty Library.
+        static string[] GatherDependenciesFromSourceFile(string path) => new[] { LitPath, GlassPath };
+
         [Serializable]
         sealed class Palette
         {
@@ -20,6 +26,14 @@ namespace FactoryTwin.Editor
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
+            var lit = AssetDatabase.LoadAssetAtPath<Shader>(LitPath);
+            var glassShader = AssetDatabase.LoadAssetAtPath<Shader>(GlassPath);
+            if (!lit || !glassShader)
+            {
+                ctx.LogImportError("Missing workshop shader: " + (!lit ? LitPath : GlassPath));
+                return;
+            }
+
             var palette = JsonUtility.FromJson<Palette>(File.ReadAllText(ctx.assetPath));
             var root = new GameObject("A01 • Air assembly");
             var kit = root.AddComponent<FactoryKit>();
@@ -39,7 +53,6 @@ namespace FactoryTwin.Editor
                 Store(Fabrication.Ball(), "Bearing")
             };
             kit.finishes = new Material[Enum.GetValues(typeof(Finish)).Length];
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
             var floor = Store(Fabrication.ConcreteTexture(), "Ground aggregate");
             var grooves = Store(Fabrication.RibTexture(), "Louvres");
             kit.environment = Store(Fabrication.Softbox(), "High bay reflection");
@@ -85,9 +98,7 @@ namespace FactoryTwin.Editor
             Coat(Finish.Screen, "08262E", .14f, .63f, .13f);
             Coat(Lamp, "E2F6FF", 0, .28f, 4f);
             Coat(Sky, "B3D4ED", .08f, .5f, 1.85f);
-            const string glassPath = "Assets/FactoryTwin/Presentation/GuardGlass.shader";
-            ctx.DependsOnArtifact(glassPath);
-            var glass = Store(new Material(AssetDatabase.LoadAssetAtPath<Shader>(glassPath)), "Glass");
+            var glass = Store(new Material(glassShader), "Glass");
             glass.SetTexture("_Hall", kit.environment);
             kit.finishes[(int)Glass] = glass;
             Coat(Panel, "B3BEC4", .16f, .4f, 0, grooves);

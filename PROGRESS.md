@@ -89,3 +89,10 @@
 - `fc1aed5`와 동일한 원본 DefaultVolumeProfile에서 정적 검사로 스크립트 GUID 4건을 발견했다. Unity API에서는 로드 불가 하위 오브젝트가 9개였다. 활성 목록은 23개 모두 유효하고 프로젝트가 참조하는 외부 ID는 프로필 본체 11400000뿐이었다.
 - 복사본에서 먼저 제거 대상을 확인했다. [AssetDatabase의 누락 스크립트 정리 API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AssetDatabase.RemoveScriptableObjectsWithMissingScript.html)로 재저장된 파일에서 참조되지 않던 테스트·예제 항목 9개가 정리되고 고정 에디터의 직렬화 기본 필드만 추가됐다. 프로필 GUID `ab09877e2e707104187f6f83e2f62510`과 활성 효과 이름·설정의 Hash128 `714184fe28c087f413dd470a53117d87`은 강제 재임포트 전후 동일했다. 원래 SampleScene과 메타데이터는 초기 기준과 같다. Unity 빌드 중 추가된 Input System 사전 로드 캐시는 초기값으로 돌아왔고 EditorBuildSettings의 액션 연결은 유지했다.
 - 정적 검사 194개 파일 오류·경고 각 0건. Play 검증, 비교 시나리오, 영상 60초 다시 녹화와 16개 시점 디코딩을 통과했다. 테스트용 복사본은 에디터에서 삭제했다. 아직 남은 작업은 최종 실행본과 근거 자료 묶음이다.
+
+## 2026-12-27 · 7B-2 캐시가 없는 첫 실행
+
+- `aa54687`에서 Assets, Packages, ProjectSettings, Server, Tests, Tools를 `git archive`로 빈 디렉터리에 추출했다. .NET 검증 541,167개 조건과 출력값은 일치했으나, Unity 배치 에디터 첫 임포트에서 `Shader.Find`가 null을 반환해 `LineA.workshop` 생성이 실패했다. 기존 작업 디렉터리와 배포 실행본에서는 발생하지 않았던 문제다.
+- [임포터](Assets/FactoryTwin/Editor/WorkshopImporter.cs) v8에서 [Unity의 사전 의존성 선언](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AssetImporters.ScriptedImporter.GatherDependenciesFromSourceFile.html)으로 URP Lit와 GuardGlass를 먼저 임포트하고 경로로 로드한다. 누락되면 해당 경로를 출력한다. 런타임 코드, 메시 생성 규칙, GUID는 유지했다.
+- 이전에 실패한 복사본을 닫고 같은 Git 소스에 임포터 변경만 반영한 새 복사본에서 재검사했다. Unity 6000.7.1f1에서 첫 임포트 오류·경고 0건, 씬에서 LineA 연결 확인, 고정 메시 177개·정점 181,402개·재질 27종, 누락 0건이다. 새 복사본과 기존 프로젝트 모두 [Play 검증](Tools/Verification/VerifyPlay.cs)을 통과했다. 로봇 1,001개 자세의 끝점 최대 오차는 두 곳 모두 0.0007372688 mm다.
+- 다음은 새 복사본에서 Windows 빌드·실행을 확인하고, 기존 배포본과 결과를 대조해 최종 포트폴리오 및 재개 기준을 기록하는 것이다.
