@@ -1,0 +1,120 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+using FactoryTwin.Simulation;
+
+static class Program
+{
+    static readonly JsonSerializerOptions Wire = new JsonSerializerOptions { IncludeFields = true, IgnoreReadOnlyProperties = true };
+    static int tests;
+
+    public static void Check(bool ok, string reason)
+    {
+        if (!ok) throw new Exception(reason);
+        tests++;
+    }
+
+    static void Audit(Plant p)
+    {
+        var a = p.Carts[0];
+        var b = p.Carts[1];
+        Check(a.At != b.At && a.Next != b.At && a.At != b.Next && a.Next != b.Next, "Segment overlap");
+        Check(p.Kits >= 0 && p.Kits <= Plant.KitCapacity && p.Packed >= 0 && p.Packed <= Plant.OutputCapacity, "Buffer overflow");
+        int products = p.Scrap + p.Packed + p.Delivered;
+        int stock = p.Started + p.Kits;
+        foreach (var cart in p.Carts)
+        {
+            if (cart.Job == Job.Supply) stock += cart.Load;
+            if (cart.Job == Job.Ship) products += cart.Load;
+        }
+        foreach (var cell in p.Cells) if (cell.Part != 0) products++;
+        Check(stock == p.Inbound && products == p.Started, "Lost or double-counted part at " + p.Tick);
+    }
+
+    static Plant Run(int mission, bool assist, params Order[] actions)
+    {
+        var p = Plant.Create(Mode.Career, mission);
+        foreach (var action in actions) Check(p.Issue(action), "Rejected " + action);
+        while (p.Result == Result.Running)
+        {
+            if (assist && p.CellFault && p.RepairLeft == 0) p.Issue(Order.Service);
+            if (assist && p.CartFault && p.CartRepairLeft == 0) p.Issue(Order.RestoreFleet);
+            p.Step();
+            Audit(p);
+        }
+        int end = p.Tick;
+        p.Step();
+        Check(p.Tick == end && !p.Issue(Order.Fast), "Finished shift changed");
+        return p;
+    }
+
+    static void Main()
+    {
+        for (int i = 0; i < PlantLayout.X.Length; i++)
+        for (int j = 0; j < PlantLayout.X.Length; j++)
+        {
+            int n = i;
+            for (int h = 0; h < PlantLayout.X.Length && n != j; h++)
+            {
+                int next = PlantLayout.Next(n, j);
+                Check(PlantLayout.Lanes[n].Contains(next), "Illegal lane");
+                n = next;
+            }
+            Check(n == j, "No route");
+        }
+
+        var branch = Plant.Create(Mode.Sandbox).Forecast(45);
+        var before = JsonSerializer.Serialize(branch, Wire);
+        var predicted = branch.Forecast(140, Order.Fast, Order.TogglePrecision);
+        Check(before == JsonSerializer.Serialize(branch, Wire), "Preview changed original");
+        var resume = JsonSerializer.Deserialize<Plant>(before, Wire);
+        resume.Issue(Order.Fast);
+        resume.Issue(Order.TogglePrecision);
+        for (int i = 0; i < 140 * Plant.Hz; i++) resume.Step();
+        Check(JsonSerializer.Serialize(predicted, Wire) == JsonSerializer.Serialize(resume, Wire), "Non-deterministic replay");
+        var fault = branch.Forecast(30, Order.FaultCell);
+        Check(fault.CellFault && fault.Cells[Plant.Robot].Blocked > 0, "Fault did not propagate");
+        var fixedPlant = fault.Forecast(60, Order.Service);
+        Check(!fixedPlant.CellFault && fixedPlant.Good > fault.Good, "Service failed");
+        var budget = Plant.Create(Mode.Career);
+        Check(!budget.Issue(Order.UpgradeCell) && budget.Issue(Order.UpgradeFleet) && !budget.Issue(Order.UpgradeFleet), "Upgrade validation");
+
+        Order[][] strategy =
+        {
+            new[] { Order.Normal }, Array.Empty<Order>(), new[] { Order.UpgradeFleet },
+            new[] { Order.TogglePrecision },
+            new[] { Order.Fast, Order.TogglePrecision },
+            new[] { Order.UpgradeCell, Order.Fast, Order.UpgradeFleet },
+            new[] { Order.Slow, Order.TogglePrecision },
+            new[] { Order.Fast, Order.TogglePrecision, Order.UpgradeCell, Order.UpgradeFleet, Order.UpgradeVision }
+        };
+        int wins = 0;
+        for (int i = 0; i < Contract.All.Length; i++)
+        {
+            var idle = Run(i, false);
+            var p = Run(i, true, strategy[i]);
+            Check(idle.Result == Result.Lost, "No decision needed for mission " + i);
+            Console.WriteLine($"M{i+1} idle {idle.Result} {idle.Delivered} | assisted {p.Result} {p.Delivered}/{p.Contract.Goal} @ {p.Seconds:0.0}s {p.Quality}% {p.EnergyWh:0}Wh");
+            if (p.Result == Result.Won) wins++;
+        }
+        foreach (var order in new[] { Order.Balance, Order.FeedFirst, Order.ShipFirst })
+        {
+            var p = Plant.Create(Mode.Monitor);
+            p.Issue(order);
+            int last = 0;
+            for (int i = 1; i <= 36000; i++)
+            {
+                p.Step();
+                Audit(p);
+                if (i % 1200 == 0)
+                {
+                    Check(p.Delivered > last, "Traffic deadlock " + order + " tick " + i);
+                    last = p.Delivered;
+                }
+            }
+            Console.WriteLine($"{order} 1h | shipped {p.Delivered}, scrap {p.Scrap}, wait ticks {p.Carts.Sum(c => c.Wait)}");
+        }
+        Check(wins == strategy.Length, "Some contracts cannot be won");
+        Console.WriteLine($"PASS | {tests:N0} checks");
+    }
+}
