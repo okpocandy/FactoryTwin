@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using System.Text.Json;
 using FactoryTwin.Simulation;
 
@@ -50,6 +51,27 @@ static class Program
 
     static void Main()
     {
+        float maxError = 0, maxJump = 0;
+        Joints lastPose = default;
+        for (int i = 0; i <= 1000; i++)
+        {
+            var goal = ArmKinematics.Path(i / 1000f);
+            Check(ArmKinematics.TrySolve(goal, out var pose), "Unreachable waypoint " + i);
+            var fk = ArmKinematics.Forward(pose);
+            maxError = Math.Max(maxError, Vector3.Distance(goal.Tip, fk.Tip));
+            Check(Math.Abs(Quaternion.Dot(fk.Orientation, goal.Orientation)) > .99999f, "Tool rotation error");
+            if (i > 0)
+            {
+                float change = new[] { pose.J1 - lastPose.J1, pose.J2 - lastPose.J2, pose.J3 - lastPose.J3,
+                    pose.J4 - lastPose.J4, pose.J5 - lastPose.J5, pose.J6 - lastPose.J6 }.Max(Math.Abs);
+                maxJump = Math.Max(change, maxJump);
+            }
+            lastPose = pose;
+        }
+        Check(maxError < .0001f && maxJump < 2f, "Pose divergence");
+        Check(!ArmKinematics.TrySolve(new ArmPose(new Vector3(10, 1, 10), Quaternion.Identity), out _), "Target beyond reach");
+        Console.WriteLine($"IK 1001 poses | max FK error {maxError * 1000:F5} mm, max step {maxJump:F3} deg");
+
         for (int i = 0; i < PlantLayout.X.Length; i++)
         for (int j = 0; j < PlantLayout.X.Length; j++)
         {
