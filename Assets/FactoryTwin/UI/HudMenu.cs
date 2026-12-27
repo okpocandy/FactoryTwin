@@ -93,13 +93,14 @@ namespace FactoryTwin
 
         void Hold()
         {
-            var box = Modal(512, 512, "SHIFT CONTROL", "일시 정지");
+            var box = Modal(512, 512, "SHIFT CONTROL", app.External ? "관제 메뉴" : "일시 정지");
             Button(box, "계속하기", 32, 118, 448, 57, app.Back, true, 20);
             Button(box, "조작 안내", 32, 187, 448, 52, () => app.Open(Page.Help));
             Button(box, "현재 교대 다시 시작", 32, 251, 448, 52, () => app.Launch(Live.Mode, Live.Mission));
             Button(box, "메인 메뉴", 32, 315, 448, 52, app.Home);
             Button(box, "종료", 32, 379, 448, 52, Quit);
-            Text(box, Live.Mode == Mode.Career ? "커리어는 자동 저장됩니다." : "현재 실험은 메뉴로 돌아가면 초기화됩니다.",
+            Text(box, app.External ? "메뉴 중에도 외부 서버는 독립적으로 작동합니다." :
+                Live.Mode == Mode.Career ? "커리어는 자동 저장됩니다." : "현재 실험은 메뉴로 돌아가면 초기화됩니다.",
                 32, 448, 448, 34, 16, grey, 0, TextAlignmentOptions.Midline);
         }
 

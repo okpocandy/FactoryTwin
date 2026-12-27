@@ -15,8 +15,22 @@ namespace FactoryTwin
             Text(root, "FACTORY TWIN", 70, 0, 225, 72, 27, bright, 2);
             Block(root, edge, 287, 20, 1, 32);
             Text(root, modes[(int)Live.Mode], 310, -1, 158, 72, 20, bright, 1);
-            Block(root, aqua, 482, 32, 8, 8);
-            Text(root, "가상 설비   /   LINE A", 505, 0, 238, 72, 16, grey);
+            if (Live.Mode == Mode.Monitor)
+            {
+                var source = Button(root, "서버 연결", 467, 14, 257, 44, app.ToggleLink, false, 15);
+                var label = source.GetComponentInChildren<TextMeshProUGUI>();
+                updates.Add(() =>
+                {
+                    label.text = !app.External ? "로컬 모의    /    서버 연결" :
+                        app.Online ? "서버 수신 중    /    연결 해제" : "재연결 중    /    로컬 복귀";
+                    label.color = !app.External ? grey : app.Online ? aqua : orange;
+                });
+            }
+            else
+            {
+                Block(root, aqua, 482, 32, 8, 8);
+                Text(root, "가상 설비   /   LINE A", 505, 0, 238, 72, 16, grey);
+            }
             Value(root, () => Clock(Live.Tick / 10), w - 840, 0, 115, 72, 26, bright, 2);
             var pause = Button(root, "정지", w - 734, 14, 81, 44, () => app.SetSpeed(0), false, 16);
             var pauseText = pause.GetComponentInChildren<TextMeshProUGUI>();
@@ -74,8 +88,9 @@ namespace FactoryTwin
             var toastLabel = Text(toast.transform, "", 8, 0, 410, 52, 17, aqua, 1, TextAlignmentOptions.Midline);
             updates.Add(() =>
             {
-                toast.gameObject.SetActive(!string.IsNullOrEmpty(app.Notice) || app.Paused);
-                toastLabel.text = app.Notice ?? "시간 정지  /  Space로 재개";
+                bool stale = app.External && !app.Online;
+                toast.gameObject.SetActive(!string.IsNullOrEmpty(app.Notice) || app.Paused || stale);
+                toastLabel.text = app.Notice ?? (stale ? "수신 대기 · 마지막 상태 표시" : "시간 정지  /  Space로 재개");
             });
             Markers();
         }

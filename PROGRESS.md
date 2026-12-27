@@ -36,3 +36,9 @@
 - FactoryTwin 씬을 열고 Play하면 메뉴가 시작된다. 현장·관제·샌드박스·8개 계약과 운영안 비교, 초 단위 이력, 장애 주입·복구, 투자·정산·이어하기를 연결했다. 로컬 가상 설비로 실행 가능하다.
 - Play 모드 제목 화면에서 `unity command script run --file Tools/Verification/VerifyPlay.cs --entry VerifyPlay.Run --project-path D:/Unity_study/FactoryTwin --caller plugin --skill unity-pipeline --format json` 통과. 별도 Artifacts/profile-check에서 41.6초 재개, 정상/실패·재시작·백업 복구, 관절 검증. 에디터 플레이 화면에서 한글·정산·이력 확인.
 - 다음은 단계 4 외부 프로세스 연결과 통신 장애 검증, 단계 7 실제 Windows 빌드 검증이다. 운영안·계약 화면은 로컬 모델로 먼저 시험했다.
+
+## 2026-12-27 · 4 가상 설비 연결
+
+- `dotnet run --project Server/FactoryTwin.Server -c Release`로 같은 PC에서 서버를 시작한다. 실시간 관제 상단의 서버 연결을 선택한다. 외부 프로세스가 가상 공장을 구동하며 연결 해제 시 마지막 상태에서 로컬로 전환한다.
+- 에디터 시험에서 세션 dccf7508의 체결기 고장, 정비 80틱, 4배속, 정지·재개 명령과 서버 응답을 확인했다. 서버 종료 시 1,284틱에 정지했다. 재시작 후 자동으로 새 세션 7259c65d에 연결했고 새 이력은 834틱부터 시작했다. 다시 고속 운전 명령 수락을 확인했다. 테스트 프로세스 종료, 에디터 오류·경고 0건.
+- 다음은 Windows 독립 실행과 배포, 비주얼·조작 피드백·추가 미션 품질 개선이다.

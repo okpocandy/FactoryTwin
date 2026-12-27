@@ -17,6 +17,10 @@ namespace FactoryTwin
         [SerializeField] Camera inspection;
         CareerStore store;
         FactoryHud hud;
+        DeviceLink link;
+        string session;
+        int acknowledged;
+        bool online;
         readonly List<Plant> history = new List<Plant>(121);
         float accumulated, updateTime, noticeTime, replayTime;
         int lastSave;
@@ -38,6 +42,9 @@ namespace FactoryTwin
         public bool PlayingHistory => playingHistory;
         public IReadOnlyList<Plant> History => history;
         public Camera Camera => inspection;
+        public bool External => link != null;
+        public bool Online => online;
+        public string Session => session;
         public bool OnTitle => Screen == Page.Home || Screen == Page.Contracts || (Screen == Page.Help && returnPage == Page.Home);
 
         void Awake()
@@ -57,6 +64,7 @@ namespace FactoryTwin
 
         public void Home()
         {
+            Detach();
             SaveCareer();
             Current = Plant.Create(Mode.Monitor).Forecast(83);
             history.Clear();
@@ -83,6 +91,7 @@ namespace FactoryTwin
 
         void Begin(Plant plant)
         {
+            Detach();
             Current = plant;
             Selected = Plant.Robot;
             Panel = plant.Mode == Mode.Career ? Pane.Manage : Pane.None;
@@ -152,6 +161,11 @@ namespace FactoryTwin
         public void SetSpeed(int value)
         {
             if (Screen != Page.Live) return;
+            if (External)
+            {
+                Request(value == 0 ? "pause" : "speed", value == 0 ? (Paused ? 0 : 1) : value);
+                return;
+            }
             if (value == 0) Paused = !Paused;
             else { Speed = value; Paused = false; }
             hud.Refresh();
@@ -160,6 +174,7 @@ namespace FactoryTwin
         public void Apply(Order order)
         {
             if (Screen != Page.Live) return;
+            if (External) { Request("order", (int)order); return; }
             bool ok = Current.Issue(order);
             Toast(ok ? Plant.Describe(order) + " 적용" : "현재 조건에서는 적용할 수 없습니다");
             if (ok) Redraw();
@@ -204,6 +219,82 @@ namespace FactoryTwin
             history.Add(Current.Copy());
         }
 
+        void Detach()
+        {
+            link?.Dispose();
+            link = null;
+            online = false;
+            session = null;
+            acknowledged = 0;
+        }
+
+        public void ToggleLink()
+        {
+            if (Current.Mode != Mode.Monitor || Screen != Page.Live) return;
+            if (External)
+            {
+                Detach();
+                Paused = false;
+                Speed = 1;
+                Toast("로컬 모의 운전으로 전환");
+            }
+            else
+            {
+                link = new DeviceLink();
+                Toast("로컬 서버 연결 중  ·  127.0.0.1");
+            }
+            accumulated = 0;
+            Redraw();
+        }
+
+        void Request(string kind, int value)
+        {
+            if (!online) { Toast("서버 재연결 대기 중"); return; }
+            if (link.Sent > acknowledged || !link.Request(kind, value)) Toast("이전 명령 응답을 기다립니다");
+            else Toast("운영 명령 전송");
+        }
+
+        void Receive(float dt)
+        {
+            bool live = link.Connected;
+            if (!live && online)
+            {
+                online = false;
+                acknowledged = link.Sent;
+                Toast("수신 중단 · 마지막 상태 유지");
+            }
+            if (Screen != Page.Live) return;
+            var data = link.Read();
+            if (!live || data == null)
+            {
+                if (online && !Paused) accumulated = Mathf.Min(.999f, accumulated + dt * Speed * Plant.Hz);
+                return;
+            }
+            bool reset = session != data.Session;
+            if (reset)
+            {
+                history.Clear();
+                acknowledged = link.Sent;
+            }
+            int last = Current.Tick;
+            Current = data.State;
+            session = data.Session;
+            Speed = data.Speed;
+            Paused = data.Paused;
+            accumulated = 0;
+            if (reset || last / Plant.Hz != Current.Tick / Plant.Hz) Record();
+            if (!online)
+            {
+                online = true;
+                Toast("가상 설비 서버 동기화 완료");
+            }
+            if (data.Sequence > acknowledged)
+            {
+                acknowledged = data.Sequence;
+                Toast(data.Accepted ? "서버에서 적용 확인" : "서버가 명령을 거절했습니다");
+            }
+        }
+
         void Advance(float elapsed)
         {
             accumulated += elapsed * Speed * Plant.Hz;
@@ -239,7 +330,8 @@ namespace FactoryTwin
                 if (Rig.Clean.WasPressedThisFrame()) { Hidden = !Hidden; Redraw(); }
                 if (Rig.Cycle.WasPressedThisFrame()) Select((Selected + 1) % 8, true);
             }
-            if (OnTitle || (Screen == Page.Live && !Paused)) Advance(dt);
+            if (External) Receive(dt);
+            else if (OnTitle || (Screen == Page.Live && !Paused)) Advance(dt);
             if (Screen == Page.History && playingHistory)
             {
                 replayTime += dt;
@@ -277,6 +369,7 @@ namespace FactoryTwin
 
         void OnDestroy()
         {
+            Detach();
             Rig?.Dispose();
             hud?.Dispose();
         }
