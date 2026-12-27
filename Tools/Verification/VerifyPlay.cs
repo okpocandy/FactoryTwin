@@ -81,6 +81,26 @@ public static class VerifyPlay
             for (int i = 0; i < 80 && app.Screen != Page.Summary; i++) await Task.Yield();
             Require(app.Screen == Page.Summary && app.Current.Result == Result.Lost, "Fail");
             app.Home();
+            app.Launch(Mode.Career, 1);
+            app.SetSpeed(0);
+            app.Apply(Order.Fast);
+            app.Apply(Order.TogglePrecision);
+            for (int i = 0; i < 600; i++)
+            {
+                app.Current.Step();
+                if (app.Current.CellFault && app.Current.RepairLeft == 0) app.Current.Issue(Order.Service);
+            }
+            app.Show(Pane.Analysis);
+            Press("추가 주문 수락");
+            Require(app.Current.HasExtra && app.Current.Target == 17 && store.Load().Saved.HasExtra, "Offer save");
+            app.Home();
+            app.ResumeCareer();
+            Require(app.Current.HasExtra && !app.Current.CanDecide && app.Current.Tick == 600, "Offer resume");
+            for (int i = 0; i < 1800; i++) app.Current.Step();
+            for (int i = 0; i < 80 && app.Screen != Page.Summary; i++) await Task.Yield();
+            Require(app.Screen == Page.Summary && app.Profile.ExtraWon(1) && app.Profile.Earnings[1] == 1020,
+                "Extra order payout");
+            app.Home();
             app.Launch(Mode.Sandbox);
             app.Apply(Order.UpgradeFleet);
             app.Apply(Order.FaultCart);
@@ -90,8 +110,8 @@ public static class VerifyPlay
             Require(!repaired.CartFault && app.Current.CartFault, "Independent simulation");
             Require(store.Save(app.Profile), "Backup write");
             File.WriteAllText(Path.Combine(path, "factory-career.json"), "{broken");
-            Require(store.Load().Unlocked == 2, "Backup recovery");
-            return "PASS | live, forecast, career, restart, backup, sandbox, 1001 poses | max " + maxError + " mm";
+            Require(store.Load().Unlocked == 3 && store.Load().ExtraWon(1), "Backup recovery");
+            return "PASS | alarms, analysis, forecast, career, restart, extra order, backup, sandbox, 1001 poses | max " + maxError + " mm";
         }
         finally
         {

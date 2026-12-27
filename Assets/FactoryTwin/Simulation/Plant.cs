@@ -15,6 +15,7 @@ namespace FactoryTwin.Simulation
         public long EnergyWattTicks;
         public Mode Mode;
         public Result Result;
+        public ExtraOrder Extra;
         public Dispatch Policy;
         public Pace Pace;
         public bool Precision, CellFault, CartFault, FleetPlus, CellPlus, VisionPlus;
@@ -24,6 +25,12 @@ namespace FactoryTwin.Simulation
         public int EventCount;
 
         public Contract Contract => Contract.All[Mission];
+        public bool HasExtra => Extra == ExtraOrder.Accepted;
+        public bool CanDecide => Mode == Mode.Career && Result == Result.Running && Contract.ExtraUnits > 0 &&
+            Extra == ExtraOrder.Undecided && Tick >= Contract.OfferStart * Hz && Tick < Contract.OfferEnd * Hz;
+        public int Target => Contract.Goal + (HasExtra ? Contract.ExtraUnits : 0);
+        public int Reward => Contract.Reward + (HasExtra ? Contract.ExtraPay : 0);
+        public int NetIncome => (Result == Result.Won ? Reward : 0) - Spent;
         public float Seconds => Tick * 0.1f;
         public int Quality => Good + Scrap == 0 ? 100 : Good * 100 / (Good + Scrap);
         public int ReadyToShip => Packed + CartsWithLoad(Job.Ship);
@@ -75,7 +82,8 @@ namespace FactoryTwin.Simulation
                 EventCount < 0 || EventCount > Events.Length || Kits < 0 || Kits > KitCapacity ||
                 Packed < 0 || Packed > OutputCapacity || (uint)Mode > (uint)Mode.Sandbox ||
                 (uint)Pace > (uint)Pace.Boost || (uint)Policy > (uint)Dispatch.Outbound ||
-                (uint)Result > (uint)Result.Lost) return false;
+                (uint)Result > (uint)Result.Lost || (uint)Extra > (uint)ExtraOrder.Declined ||
+                Extra != ExtraOrder.Undecided && (Mode != Mode.Career || Contract.ExtraUnits == 0 || Tick < Contract.OfferStart * Hz)) return false;
             for (int i = 0; i < EventCount; i++)
                 if ((uint)Events[i].Equipment > CartB) return false;
             foreach (var cell in Cells)
@@ -121,6 +129,10 @@ namespace FactoryTwin.Simulation
             {
                 if (Tick == Contract.CellFailure * Hz) FailCell();
                 if (Tick == Contract.CartFailure * Hz) FailCart();
+                if (CanDecide && Tick == Contract.OfferStart * Hz)
+                    Log(Buffer, $"추가 주문 제안 · {Contract.ExtraUnits}대");
+                if (Contract.ExtraUnits > 0 && Extra == ExtraOrder.Undecided && Tick == Contract.OfferEnd * Hz)
+                    Log(Buffer, "추가 주문 만료 · 기본 계약 유지");
             }
             if (CellFault)
             {
@@ -148,7 +160,7 @@ namespace FactoryTwin.Simulation
 
             if (Contract.EnergyLimit > 0 && EnergyWh > Contract.EnergyLimit)
                 Result = Result.Lost;
-            else if (Delivered >= Contract.Goal && Quality >= Contract.Yield)
+            else if (Delivered >= Target && Quality >= Contract.Yield)
                 Result = Result.Won;
             else if (Tick >= Contract.Seconds * Hz)
                 Result = Result.Lost;
@@ -243,7 +255,7 @@ namespace FactoryTwin.Simulation
         {
             if (cart.Charge < 1650) { cart.Job = Job.Charge; return; }
             bool supply = Kits <= KitCapacity - Payload && other.Job != Job.Supply;
-            bool last = Mode == Mode.Career && Delivered + Packed >= Contract.Goal;
+            bool last = Mode == Mode.Career && Delivered + Packed >= Target;
             bool ship = Packed > 0 && other.Job != Job.Ship &&
                 (Packed >= (Policy == Dispatch.Outbound ? 1 : 2) || last || Tick - LastPacked > 105);
             if (ship && (!supply || Policy == Dispatch.Outbound ||
@@ -389,6 +401,12 @@ namespace FactoryTwin.Simulation
                     CellFault = CartFault = false;
                     RepairLeft = CartRepairLeft = 0;
                     break;
+                case Order.AcceptExtra:
+                case Order.DeclineExtra:
+                    if (!CanDecide) return false;
+                    Extra = order == Order.AcceptExtra ? ExtraOrder.Accepted : ExtraOrder.Declined;
+                    Log(Buffer, Describe(order));
+                    return true;
                 default: return false;
             }
             var actor = order == Order.RestoreFleet ? CartB : order == Order.Service ? Driver :
@@ -417,6 +435,8 @@ namespace FactoryTwin.Simulation
                 case Order.UpgradeVision: return "비전 검사 개선";
                 case Order.FaultCell: return "체결기 고장";
                 case Order.FaultCart: return "운반차 고장";
+                case Order.AcceptExtra: return "추가 주문 수락";
+                case Order.DeclineExtra: return "기본 계약 유지";
                 default: return "장애 해제";
             }
         }

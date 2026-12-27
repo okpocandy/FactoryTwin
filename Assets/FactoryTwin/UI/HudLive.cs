@@ -119,14 +119,43 @@ namespace FactoryTwin
             Text(box, $"{Live.Mission + 1:00}    {c.Title}", 18, 12, 265, 36, 22, bright, 1);
             var time = Value(box, () => Clock(Live.Remaining), 278, 11, 134, 36, 27, orange, 2, TextAlignmentOptions.MidlineRight);
             updates.Add(() => time.color = Live.Remaining < 31 ? red : orange);
-            Value(box, () => $"출하   {Live.Delivered} / {c.Goal}대", 19, 52, 189, 33, 18, aqua, 1);
+            Value(box, () => $"출하   {Live.Delivered} / {Live.Target}대", 19, 52, 189, 33, 18, aqua, 1);
             Value(box, () => c.Yield > 0 ? $"목표 양품률  {c.Yield} %" :
-                    c.EnergyLimit > 0 ? $"{Live.EnergyWh:0} / {c.EnergyLimit} Wh" : $"보상  {c.Reward:N0}만 원",
+                    c.EnergyLimit > 0 ? $"{Live.EnergyWh:0} / {c.EnergyLimit} Wh" : $"보상  {Live.Reward:N0}만 원",
                 188, 53, 224, 33, 16, grey, 0, TextAlignmentOptions.MidlineRight);
-            Meter(box, 20, 94, 392, () => (float)Live.Delivered / c.Goal, aqua);
+            Meter(box, 20, 94, 392, () => (float)Live.Delivered / Live.Target, aqua);
             var brief = Text(box, c.Brief, 19, 108, 392, 59, 17, bright);
             brief.textWrappingMode = TextWrappingModes.Normal;
-            Value(box, () => $"남은 예산    {Live.Funds:N0}만 원", 19, 167, 394, 31, 16, grey);
+            Value(box, () => $"남은 예산    {Live.Funds:N0}만 원", 19, 167, 206, 31, 16, grey);
+            if (Live.HasExtra)
+                Text(box, $"추가  +{c.ExtraPay:N0}만 원", 224, 167, 189, 31, 16, orange, 1, TextAlignmentOptions.MidlineRight);
+            if (c.ExtraUnits > 0 && Live.Extra == ExtraOrder.Undecided) Offer(c);
+        }
+
+        void Offer(Contract c)
+        {
+            var offer = Surface(root, 25, 417, 433, 238);
+            Block(offer, orange, 0, 0, 4, 238);
+            Text(offer, "추가 주문 요청", 20, 10, 210, 34, 20, orange, 1);
+            var timer = Text(offer, "", 228, 10, 184, 34, 17, bright, 1, TextAlignmentOptions.MidlineRight);
+            Text(offer, $"{c.Goal}대 → {c.Goal + c.ExtraUnits}대      보상  +{c.ExtraPay:N0}만 원", 19, 49, 395, 31, 18, bright, 1);
+            Text(offer, "납기는 같습니다. 미달 시 전체 보상을 잃습니다.", 19, 82, 395, 30, 16, grey);
+            var forecast = Text(offer, "", 19, 119, 394, 32, 16, aqua, 1);
+            Button(offer, "기본 계약 유지", 19, 166, 182, 51, () => app.Apply(Order.DeclineExtra), false, 17);
+            Button(offer, "추가 주문 수락", 212, 166, 201, 51, () => app.Apply(Order.AcceptExtra), true, 17);
+            int last = -1;
+            updates.Add(() =>
+            {
+                offer.gameObject.SetActive(Live.CanDecide);
+                int second = Live.Tick / Plant.Hz;
+                if (!Live.CanDecide || last == second) return;
+                last = second;
+                timer.text = $"응답까지   {c.OfferEnd - second}초";
+                var preview = Live.Forecast(Live.Remaining, Order.AcceptExtra);
+                bool won = preview.Result == Result.Won;
+                forecast.color = won ? aqua : orange;
+                forecast.text = $"수락 후 현 설정 유지   /   {preview.Delivered}대  ·  {(won ? "달성 예상" : "미달 예상")}";
+            });
         }
 
         void SidePane()
@@ -212,7 +241,7 @@ namespace FactoryTwin
                 float x = p.x * w - 62.5f, y = (1 - p.y) * h - 35;
                 bool show = p.z > 0 && x >= 8 && x < w - 135 && y > 77 && y < h - 115 &&
                     !(x > w - 534 && (detailOnRight || y < 159)) &&
-                    !(x < 655 && y < 182) && !(x < 462 && Live.Mode == Mode.Career && y < 407) &&
+                    !(x < 655 && y < 182) && !(x < 462 && Live.Mode == Mode.Career && y < (Live.CanDecide ? 661 : 407)) &&
                     !(x < 565 && y > h - 210);
                 t.gameObject.SetActive(show);
                 t.anchoredPosition = new Vector2(x, -y);

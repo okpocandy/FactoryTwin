@@ -192,6 +192,7 @@ namespace FactoryTwin
             if (External) { Request("order", (int)order); return; }
             bool ok = Current.Issue(order);
             Toast(ok ? Plant.Describe(order) + " 적용" : "현재 조건에서는 적용할 수 없습니다");
+            if (ok && (order == Order.AcceptExtra || order == Order.DeclineExtra)) SaveCareer();
             if (ok) Redraw();
         }
 

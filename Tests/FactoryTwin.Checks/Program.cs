@@ -33,6 +33,9 @@ static class Program
     }
 
     static Plant Run(int mission, bool assist, params Order[] actions)
+        => RunShift(mission, assist, false, actions);
+
+    static Plant RunShift(int mission, bool assist, bool accept, params Order[] actions)
     {
         var p = Plant.Create(Mode.Career, mission);
         foreach (var action in actions) Check(p.Issue(action), "Rejected " + action);
@@ -40,6 +43,7 @@ static class Program
         {
             if (assist && p.CellFault && p.RepairLeft == 0) p.Issue(Order.Service);
             if (assist && p.CartFault && p.CartRepairLeft == 0) p.Issue(Order.RestoreFleet);
+            if (accept && p.CanDecide) Check(p.Issue(Order.AcceptExtra), "Extra order refused");
             p.Step();
             Audit(p);
         }
@@ -47,6 +51,53 @@ static class Program
         p.Step();
         Check(p.Tick == end && !p.Issue(Order.Fast), "Finished shift changed");
         return p;
+    }
+
+    static void CheckOffers()
+    {
+        var probe = Plant.Create(Mode.Career, 1);
+        Check(!probe.Issue(Order.AcceptExtra) && !probe.Issue(Order.DeclineExtra), "Offer opened early");
+        probe = probe.Forecast(probe.Contract.OfferStart);
+        Check(probe.CanDecide, "Offer did not open");
+        var accepted = probe.Forecast(0, Order.AcceptExtra);
+        var declined = probe.Forecast(0, Order.DeclineExtra);
+        var expired = probe.Forecast(45);
+        Check(!expired.CanDecide && !expired.Issue(Order.AcceptExtra) && expired.Target == probe.Target, "Expired");
+        Check(!declined.CanDecide && !declined.Issue(Order.AcceptExtra) && declined.Reward == probe.Reward, "Declined");
+        Check(!accepted.Issue(Order.DeclineExtra) && !accepted.Issue(Order.AcceptExtra) && probe.CanDecide, "Decision mutated");
+        Check(accepted.Target == probe.Target + 5 && accepted.Reward == probe.Reward + 430, "Extra pricing");
+        var failure = RunShift(1, true, true);
+        Console.WriteLine($"Extra 2, standard | {failure.Result} {failure.Delivered}/{failure.Target} @ {failure.Seconds:F1}s, net {failure.NetIncome}");
+        Order[][] extraStrategy =
+        {
+            Array.Empty<Order>(),
+            new[] { Order.Fast, Order.TogglePrecision },
+            new[] { Order.Fast, Order.TogglePrecision, Order.UpgradeFleet },
+            new[] { Order.Fast, Order.TogglePrecision, Order.UpgradeVision },
+            new[] { Order.Fast, Order.TogglePrecision, Order.UpgradeFleet, Order.UpgradeVision },
+            new[] { Order.Fast, Order.UpgradeCell, Order.UpgradeFleet },
+            new[] { Order.Slow, Order.TogglePrecision, Order.UpgradeCell },
+            new[] { Order.Fast, Order.TogglePrecision, Order.UpgradeCell, Order.UpgradeFleet, Order.UpgradeVision }
+        };
+        int won = 0;
+        for (int i = 1; i < Contract.All.Length; i++)
+        {
+            var result = RunShift(i, true, true, extraStrategy[i]);
+            if (result.HasExtra && result.Result == Result.Won && result.NetIncome == result.Reward - result.Spent) won++;
+            Console.WriteLine($"Extra {i+1} | {result.Result} {result.Delivered}/{result.Target} @ {result.Seconds:F1}s, {result.EnergyWh:0}Wh, net {result.NetIncome}");
+        }
+        Check(won == Contract.All.Length - 1, "Some extra orders cannot be won");
+        Check(failure.Result == Result.Lost && failure.Delivered >= failure.Contract.Goal && failure.NetIncome == -60,
+            "Failure must forfeit the whole order");
+        // A player responds after the request appears, with an ordinary line and a repaired driver.
+        var midShift = Plant.Create(Mode.Career, 1).Forecast(40).Forecast(26, Order.Service);
+        Check(midShift.CanDecide && !midShift.CellFault, "No mid-shift choice");
+        var baseOnly = midShift.Forecast(midShift.Remaining, Order.DeclineExtra);
+        var keepSettings = midShift.Forecast(midShift.Remaining, Order.AcceptExtra);
+        Check(baseOnly.Result == Result.Won && keepSettings.Result == Result.Lost, "Offer without trade-off");
+        var adjusted = midShift.Forecast(midShift.Remaining, Order.AcceptExtra, Order.ShipFirst, Order.Fast, Order.TogglePrecision);
+        Check(adjusted.Result == Result.Won && adjusted.NetIncome > baseOnly.NetIncome, "Mid-shift recovery");
+        Console.WriteLine($"Decision @ 66s | base {baseOnly.Delivered} -> {baseOnly.NetIncome}, unchanged extra {keepSettings.Delivered} -> {keepSettings.NetIncome}, adjusted extra {adjusted.Delivered} -> {adjusted.NetIncome}");
     }
 
     static void CheckAnalysis()
@@ -95,6 +146,7 @@ static class Program
     static void Main()
     {
         CheckAnalysis();
+        CheckOffers();
         float maxError = 0, maxJump = 0;
         Joints lastPose = default;
         for (int i = 0; i <= 1000; i++)

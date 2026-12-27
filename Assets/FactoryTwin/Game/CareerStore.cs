@@ -12,6 +12,9 @@ namespace FactoryTwin
         public int Unlocked = 1;
         public int[] Stars = new int[Contract.All.Length];
         public int[] Earnings = new int[Contract.All.Length];
+        // One bit per contract. Existing version 1 saves start with no optional orders completed.
+        public int CompletedExtras;
+        public bool ExtraWon(int id) => (CompletedExtras & (1 << id)) != 0;
         // JsonUtility represents inline classes even when null, so resume has an explicit flag.
         public bool HasRun;
         public Plant Saved;
@@ -35,7 +38,8 @@ namespace FactoryTwin
             int id = current.Mission;
             Unlocked = Math.Max(Unlocked, Math.Min(Stars.Length, id + 2));
             Stars[id] = Math.Max(Stars[id], current.StarCount);
-            Earnings[id] = Math.Max(Earnings[id], current.Contract.Reward - current.Spent);
+            Earnings[id] = Math.Max(Earnings[id], current.NetIncome);
+            if (current.HasExtra) CompletedExtras |= 1 << id;
         }
 
         public bool Valid()

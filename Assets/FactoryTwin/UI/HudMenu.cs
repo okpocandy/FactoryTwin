@@ -45,7 +45,7 @@ namespace FactoryTwin
         void Contracts()
         {
             var box = Modal(1040, 746, "CAREER    /    SHIFT CONTRACTS", "교대 계약 선택");
-            Text(box, "각 계약의 예산은 독립적입니다. 목표를 달성하면 다음 교대가 열립니다.", 32, 105, 880, 31, 17, grey);
+            Text(box, "계약별 예산으로 목표를 달성하면 다음 교대가 열립니다. 2번부터는 추가 주문도 받을 수 있습니다.", 32, 105, 946, 31, 17, grey);
             for (int i = 0; i < Contract.All.Length; i++)
             {
                 int id = i;
@@ -55,6 +55,8 @@ namespace FactoryTwin
                 var row = Block(box, i % 2 == 0 ? rail : Hex(0x172C38), 32, y, 976, 57);
                 Text(row.transform, $"{i + 1:00}", 16, 0, 62, 57, 21, locked ? dim : aqua, 2);
                 Text(row.transform, contract.Title, 68, -1, 214, 57, 20, locked ? dim : bright, 1);
+                if (app.Profile.ExtraWon(id))
+                    Text(row.transform, "+ 납품", 210, 0, 74, 57, 15, aqua, 1);
                 Text(row.transform, $"{contract.Goal}대  /  {Clock(contract.Seconds)}", 286, 0, 173, 57, 18, grey);
                 Text(row.transform, $"보상  {contract.Reward:N0}만 원", 460, 0, 199, 57, 16, grey);
                 if (app.Profile.Stars[i] > 0) Text(row.transform, $"등급  {app.Profile.Stars[i]} / 3", 683, 0, 118, 57, 16, orange, 1);
@@ -112,10 +114,10 @@ namespace FactoryTwin
             var p = Live;
             bool won = p.Result == Result.Won;
             var box = Modal(706, 596, $"CONTRACT   /   {p.Mission + 1:00}", won ? "계약 달성" : "계약 미달");
-            Text(box, p.Contract.Title, 32, 114, 460, 38, 23, bright, 1);
+            Text(box, p.Contract.Title + (p.HasExtra ? "   /   추가 주문 포함" : ""), 32, 114, 460, 38, 23, bright, 1);
             Text(box, won ? $"등급  {p.StarCount} / 3" : "재도전 가능", 463, 115, 202, 38, 20, won ? aqua : red, 1, TextAlignmentOptions.MidlineRight);
             string[] names = { "도크 출하량", "양품률", "소비 전력량", "운영 시간", "보상에서 투자·정비비를 뺀 수익" };
-            string[] metrics = { $"{p.Delivered} / {p.Contract.Goal} 대", p.Quality + " %", $"{p.EnergyWh:0} Wh", Clock(p.Tick / 10), $"{(won ? p.Contract.Reward : 0) - p.Spent:N0}만 원" };
+            string[] metrics = { $"{p.Delivered} / {p.Target} 대", QualityLabel(p) + " %", $"{p.EnergyWh:0} Wh", Clock(p.Tick / 10), $"{p.NetIncome:N0}만 원" };
             for (int i = 0; i < names.Length; i++)
             {
                 float y = 164 + i * 47;
@@ -126,7 +128,8 @@ namespace FactoryTwin
             string tip = won ? "남은 시간 12.5% 이상과 양품률 95% 이상이면 최고 등급입니다." :
                 p.Contract.EnergyLimit > 0 && p.EnergyWh > p.Contract.EnergyLimit ? "전력량 제한을 넘었습니다. 절전으로 전환해 보세요." :
                 p.Quality < p.Contract.Yield ? "품질 조건 미달입니다. 정밀 공정을 일찍 켜 보세요." :
-                p.CellFault || p.CartFault ? "고장 경보를 확인하고 운영 탭에서 복구하세요." : p.Contract.Brief;
+                p.CellFault || p.CartFault ? "고장 경보를 확인하고 운영 탭에서 복구하세요." :
+                p.HasExtra && p.Delivered >= p.Contract.Goal ? "추가 물량 미달입니다. 수락 전 예상 출하량을 확인해 보세요." : p.Contract.Brief;
             Text(box, tip, 32, 419, 640, 47, 17, won ? aqua : orange);
             Button(box, "메인 메뉴", 32, 499, 185, 58, app.Home);
             Button(box, "다시 시작", 227, 499, 186, 58, () => app.Launch(Mode.Career, p.Mission), !won);
