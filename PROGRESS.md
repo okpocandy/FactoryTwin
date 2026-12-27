@@ -18,3 +18,9 @@
 - C# 모델의 상태, 명령, 8개 계약과 양방향 비교를 구현했다. `dotnet run --project Tests/FactoryTwin.Checks -c Release`로 반복한다. .NET 11 SDK 사용, 외부 테스트 패키지 없음.
 - 8개 무대응 실패와 8개 대응 성공, 경로 그래프의 모든 출발·도착 조합, 장시간 배차별 수량 보존·점유, 정비, 복제와 직렬화 재현 통과. Unity에서 동일 모델의 1시간 출하 382대를 교차 확인했다. 컴파일 오류·경고 각 0건.
 - 템플릿 DefaultVolumeProfile에서 활성 23개 이외에 미참조 스크립트 4개가 메타 검사에 잡혔다. 기존 파일 ID에 대한 사용처 없음 확인. 다음 단계에서 렌더링 설정과 함께 점검한다. 화면과 서버는 아직 미연결이다.
+
+## 2026-12-27 · 2A 공장 모델과 전용 씬
+
+- Assets/Scenes/FactoryTwin.unity를 빌드의 첫 씬으로 지정했다. SampleScene은 그대로 보존했다. LineA.workshop을 임포트해 40 × 28 m 실내의 구조물·창고·설비·동선을 생성한다. 에디터에서 선택 후 Reimport로 갱신할 수 있다.
+- 실제 카메라로 전경과 로봇 구역 근접 화면을 확인했다. 26개 재질, 정적 메시 162개, 정점 121,070개, 누락 재질 0. URP 17.7의 RealtimeDirectEmission으로 발광 키워드 활성화 확인. FactoryDay 전역 Volume에 ACES, Bloom, Color Adjustments, Vignette 적용.
+- 기존 템플릿 검사기 지적 4건은 활성 목록 밖의 하위 에셋이다. Unity API의 일괄 정리 대상은 9건으로 범위가 달라 원본을 유지했다. 전용 씬을 별도로 검사한다. 다음은 로봇팔, 제품 및 AGV 움직임과 카메라 조작 연결이다.
